@@ -66,11 +66,168 @@ export const sendLeaveNotification = async (
       <p>Please login to the system to review the details.</p>
       <a href="${config.frontend.url}/login" style="display: inline-block; padding: 12px 24px; background-color: #4F46E5; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0;">Login to System</a>
       <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
-      <p style="color: #999; font-size: 12px;">Polytechnic Employee Management System</p>
+      <p style="color: #999; font-size: 12px;">Kushtia Polytechnic Institute - Employee Management System</p>
     </div>
   `;
 
   await sendEmail(to, subject, html);
+};
+
+export const sendVacationApprovalEmail = async (
+  to: string,
+  employeeName: string,
+  vacationType: string,
+  startDate: Date,
+  endDate: Date,
+  workingDays: number,
+  approvedBy: string
+): Promise<void> => {
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f9fafb; padding: 30px; border-radius: 10px;">
+      <div style="background-color: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; margin-bottom: 30px;">
+          <h1 style="color: #1e40af; margin: 0;">Kushtia Polytechnic Institute</h1>
+          <p style="color: #6b7280; margin: 5px 0 0 0;">Employee Management System</p>
+        </div>
+        
+        <div style="background-color: #10b981; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 30px;">
+          <h2 style="margin: 0; font-size: 24px;">🎉 Vacation Approved!</h2>
+        </div>
+        
+        <p style="color: #374151; font-size: 16px; line-height: 1.6;">Dear ${employeeName},</p>
+        
+        <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+          We are pleased to inform you that your vacation request has been <strong style="color: #10b981;">APPROVED</strong>.
+        </p>
+        
+        <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 25px 0;">
+          <h3 style="color: #1f2937; margin-top: 0;">Vacation Details:</h3>
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+              <td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Vacation Type:</td>
+              <td style="padding: 8px 0; color: #1f2937;">${vacationType
+                .replace(/_/g, ' ')
+                .toUpperCase()}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Start Date:</td>
+              <td style="padding: 8px 0; color: #1f2937;">${new Date(
+                startDate
+              ).toLocaleDateString('en-GB')}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #6b7280; font-weight: 600;">End Date:</td>
+              <td style="padding: 8px 0; color: #1f2937;">${new Date(
+                endDate
+              ).toLocaleDateString('en-GB')}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Working Days:</td>
+              <td style="padding: 8px 0; color: #1f2937; font-weight: 700;">${workingDays} days</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #6b7280; font-weight: 600;">Approved By:</td>
+              <td style="padding: 8px 0; color: #1f2937;">${approvedBy}</td>
+            </tr>
+          </table>
+        </div>
+        
+        <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 25px 0; border-radius: 4px;">
+          <p style="margin: 0; color: #92400e; font-size: 14px;">
+            <strong>📥 Download Your Approval Letter:</strong><br/>
+            Login to your dashboard to download the official vacation approval PDF document.
+          </p>
+        </div>
+        
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${config.frontend.url}/dashboard/vacations" 
+             style="display: inline-block; padding: 14px 32px; background-color: #1e40af; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px;">
+            View in Dashboard
+          </a>
+        </div>
+        
+        <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin-top: 30px;">
+          Have a great vacation! Please ensure all your responsibilities are properly handed over before your leave starts.
+        </p>
+        
+        <hr style="margin: 30px 0; border: none; border-top: 1px solid #e5e7eb;">
+        
+        <p style="color: #9ca3af; font-size: 12px; text-align: center; margin: 0;">
+          This is an automated email from Kushtia Polytechnic Institute EMS.<br/>
+          Please do not reply to this email.
+        </p>
+      </div>
+    </div>
+  `;
+
+  await sendEmail(to, 'Vacation Approved - KPI EMS', html);
+};
+
+export const sendVacationRejectionEmail = async (
+  to: string,
+  employeeName: string,
+  vacationType: string,
+  rejectedBy: string,
+  remarks?: string
+): Promise<void> => {
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f9fafb; padding: 30px; border-radius: 10px;">
+      <div style="background-color: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="text-align: center; margin-bottom: 30px;">
+          <h1 style="color: #1e40af; margin: 0;">Kushtia Polytechnic Institute</h1>
+          <p style="color: #6b7280; margin: 5px 0 0 0;">Employee Management System</p>
+        </div>
+        
+        <div style="background-color: #ef4444; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 30px;">
+          <h2 style="margin: 0; font-size: 24px;">Vacation Request Update</h2>
+        </div>
+        
+        <p style="color: #374151; font-size: 16px; line-height: 1.6;">Dear ${employeeName},</p>
+        
+        <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+          We regret to inform you that your <strong>${vacationType.replace(
+            /_/g,
+            ' '
+          )}</strong> vacation request has been <strong style="color: #ef4444;">REJECTED</strong>.
+        </p>
+        
+        ${
+          remarks
+            ? `
+        <div style="background-color: #fef2f2; padding: 20px; border-radius: 8px; border-left: 4px solid #ef4444; margin: 25px 0;">
+          <h3 style="color: #991b1b; margin-top: 0;">Remarks:</h3>
+          <p style="color: #7f1d1d; margin: 0;">${remarks}</p>
+        </div>
+        `
+            : ''
+        }
+        
+        <p style="color: #6b7280; font-size: 14px; line-height: 1.6;">
+          <strong>Rejected by:</strong> ${rejectedBy}
+        </p>
+        
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${config.frontend.url}/dashboard/vacations" 
+             style="display: inline-block; padding: 14px 32px; background-color: #1e40af; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px;">
+            View in Dashboard
+          </a>
+        </div>
+        
+        <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin-top: 30px;">
+          If you have any questions or concerns, please contact your supervisor or the HR department.
+        </p>
+        
+        <hr style="margin: 30px 0; border: none; border-top: 1px solid #e5e7eb;">
+        
+        <p style="color: #9ca3af; font-size: 12px; text-align: center; margin: 0;">
+          This is an automated email from Kushtia Polytechnic Institute EMS.<br/>
+          Please do not reply to this email.
+        </p>
+      </div>
+    </div>
+  `;
+
+  await sendEmail(to, 'Vacation Request Update - KPI EMS', html);
 };
 
 export const sendEmailVerification = async (

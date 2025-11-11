@@ -13,7 +13,6 @@ import {
   calculateWorkingDays,
   validateVacationBalance,
   deductVacationDays,
-  restoreVacationDays,
   getUserVacationSummary,
   checkAndResetAnnualLeave,
   checkAndAwardRewardVacation,
@@ -91,18 +90,36 @@ export class VacationService {
       isExtension: data.isExtension || false,
     });
 
-    // Deduct balance if not extension
-    if (!data.isExtension) {
-      await deductVacationDays(
-        data.employeeId,
-        workingDays,
-        data.isRewardVacation || false
-      );
-    }
+    // NOTE: Balance is NOT deducted here on application
+    // It will be deducted only when vacation is APPROVED
 
-    // Send notification
-    if (employee.role === UserRole.CHIEF_INSTRUCTOR) {
-      // Chief's vacation goes directly to Principal
+    // Auto-approval and notification logic based on role
+    if (employee.role === UserRole.PRINCIPAL) {
+      // Principal's vacation is auto-approved
+      vacation.status = VacationStatus.APPROVED;
+      vacation.reviewedByPrincipal = employee._id;
+      vacation.principalRemarks = 'Auto-approved (Principal request)';
+      vacation.principalReviewDate = new Date();
+      await vacation.save();
+
+      // Deduct balance for approved vacation
+      if (!data.isExtension) {
+        await deductVacationDays(
+          data.employeeId,
+          workingDays,
+          data.isRewardVacation || false
+        );
+      }
+
+      // Send confirmation email
+      const vacationType = data.isRewardVacation ? 'Reward' : 'Annual';
+      await sendLeaveNotification(
+        employee.email,
+        'Vacation Request Auto-Approved',
+        `Your ${vacationType} vacation request (${workingDays} working days) from ${start.toDateString()} to ${end.toDateString()} has been automatically approved.`
+      );
+    } else if (employee.role === UserRole.CHIEF_INSTRUCTOR) {
+      // Chief's vacation goes directly to Principal (skip chief review)
       const principal = await User.findOne({ role: UserRole.PRINCIPAL });
       if (principal) {
         const vacationType = data.isRewardVacation ? 'Reward' : 'Annual';
@@ -115,7 +132,7 @@ export class VacationService {
         );
       }
     } else {
-      // Instructor's vacation goes to Chief
+      // Regular employee vacation goes to Chief
       const chief = await User.findOne({
         role: UserRole.CHIEF_INSTRUCTOR,
         department: data.departmentId,
@@ -185,22 +202,18 @@ export class VacationService {
     } else if (status === VacationStatus.REJECTED) {
       vacation.status = VacationStatus.REJECTED;
 
-      // Restore balance to correct type (annual or reward)
-      if (!vacation.isExtension) {
-        await restoreVacationDays(
-          vacation.employee.toString(),
-          vacation.workingDays,
-          vacation.isRewardVacation
-        );
-      }
+      // No need to restore balance - it was never deducted on application
 
-      // Notify employee
-      await sendLeaveNotification(
+      // Notify employee with detailed rejection email
+      const { sendVacationRejectionEmail } = await import(
+        '../../utils/email.util'
+      );
+      await sendVacationRejectionEmail(
         (vacation.employee as any).email,
-        'Vacation Request Rejected',
-        `Your vacation request has been rejected by the Chief Instructor. Remarks: ${
-          remarks || 'N/A'
-        }`
+        (vacation.employee as any).name,
+        vacation.vacationType,
+        'Chief Instructor',
+        remarks
       );
     }
 
@@ -241,22 +254,32 @@ export class VacationService {
     if (status === VacationStatus.APPROVED) {
       vacation.status = VacationStatus.APPROVED;
 
-      await sendLeaveNotification(
-        (vacation.employee as any).email,
-        'Vacation Request Approved',
-        'Your vacation request has been approved by the Principal.'
-      );
-    } else if (status === VacationStatus.REJECTED) {
-      vacation.status = VacationStatus.REJECTED;
-
-      // Restore balance to correct type (annual or reward)
+      // Deduct balance NOW on final approval
       if (!vacation.isExtension) {
-        await restoreVacationDays(
+        await deductVacationDays(
           vacation.employee.toString(),
           vacation.workingDays,
           vacation.isRewardVacation
         );
       }
+
+      // Send detailed approval email
+      const { sendVacationApprovalEmail } = await import(
+        '../../utils/email.util'
+      );
+      await sendVacationApprovalEmail(
+        (vacation.employee as any).email,
+        (vacation.employee as any).name,
+        vacation.vacationType,
+        vacation.startDate,
+        vacation.endDate,
+        vacation.workingDays,
+        principal.name
+      );
+    } else if (status === VacationStatus.REJECTED) {
+      vacation.status = VacationStatus.REJECTED;
+
+      // No need to restore balance - it was never deducted on application
 
       await sendLeaveNotification(
         (vacation.employee as any).email,
@@ -277,6 +300,23 @@ export class VacationService {
       .populate('department', 'name code')
       .populate('reviewedByChief', 'name email')
       .populate('reviewedByPrincipal', 'name email');
+
+    if (!vacation) {
+      throw new AppError('Vacation request not found', 404);
+    }
+
+    return vacation;
+  }
+
+  async getVacationByIdForPDF(vacationId: string): Promise<any> {
+    const vacation = await Vacation.findById(vacationId)
+      .populate(
+        'employee',
+        'name email phone role position jobTitle employmentStatus'
+      )
+      .populate('department', 'name code')
+      .populate('reviewedByChief', 'name email role')
+      .populate('reviewedByPrincipal', 'name email role');
 
     if (!vacation) {
       throw new AppError('Vacation request not found', 404);

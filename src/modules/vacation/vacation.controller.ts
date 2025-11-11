@@ -91,6 +91,25 @@ export class VacationController {
   ): Promise<void> {
     try {
       const vacation = await vacationService.getVacationById(req.params.id);
+
+      // Check if user is the owner or has permission to view all vacations
+      const userId = req.user!.id;
+      const isOwner = vacation.employee._id.toString() === userId;
+      const hasViewAllPermission =
+        req.user!.role &&
+        ['super_admin', 'principal', 'chief_instructor'].includes(
+          req.user!.role
+        );
+
+      if (!isOwner && !hasViewAllPermission) {
+        res.status(403).json({
+          success: false,
+          message:
+            'Access denied: You can only view your own vacation requests',
+        });
+        return;
+      }
+
       res.json({
         success: true,
         data: { vacation },
@@ -257,7 +276,7 @@ export class VacationController {
       const userId = req.user!.id;
 
       // Get vacation details with populated fields
-      const vacation = await vacationService.getVacationById(vacationId);
+      const vacation = await vacationService.getVacationByIdForPDF(vacationId);
 
       // Check if user has permission to download (only approved vacations and own requests)
       if (vacation.status !== VacationStatus.APPROVED) {
@@ -267,30 +286,24 @@ export class VacationController {
         );
       }
 
-      if (vacation.employee.toString() !== userId) {
+      // Allow employee or admins to download
+      const isOwner = vacation.employee._id.toString() === userId;
+      const isAdmin = ['super_admin', 'principal', 'general_shakha'].includes(
+        req.user!.role
+      );
+
+      if (!isOwner && !isAdmin) {
         throw new AppError(
-          'You can only download your own vacation approvals',
+          'You do not have permission to download this vacation approval',
           403
         );
       }
 
-      // For now, send a JSON response indicating PDF feature
-      // In production, use VacationPDFService.generateApprovalLetter(vacation, res)
-      res.json({
-        success: true,
-        message:
-          'PDF generation feature coming soon. Install pdfkit package to enable.',
-        data: {
-          vacation: {
-            id: vacation._id,
-            employee: vacation.employee,
-            startDate: vacation.startDate,
-            endDate: vacation.endDate,
-            workingDays: vacation.workingDays,
-            status: vacation.status,
-          },
-        },
-      });
+      // Import PDF service dynamically
+      const { VacationPDFService } = await import('../../utils/pdf.util');
+
+      // Generate and send PDF
+      VacationPDFService.generateApprovalLetter(vacation, res);
     } catch (error) {
       next(error);
     }

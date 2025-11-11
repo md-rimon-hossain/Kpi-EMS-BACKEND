@@ -6,11 +6,13 @@ export enum UserRole {
   PRINCIPAL = 'principal',
   GENERAL_SHAKHA = 'general_shakha',
   CHIEF_INSTRUCTOR = 'chief_instructor',
-  CRAFT_INSTRUCTOR = 'craft_instructor',
   INSTRUCTOR = 'instructor',
+  CRAFT_INSTRUCTOR = 'craft_instructor',
   ASSISTANT_INSTRUCTOR = 'assistant_instructor',
   OFFICE_STAFF = 'office_staff',
-  GENERAL_EMPLOYEE = 'general_employee',
+  LAB_ASSISTANT = 'lab_assistant',
+  LIBRARY_STAFF = 'library_staff',
+  OTHER_EMPLOYEE = 'other_employee',
 }
 
 export enum EmploymentStatus {
@@ -18,7 +20,7 @@ export enum EmploymentStatus {
   PART_TIME = 'part_time',
   CONTRACT = 'contract',
   TEMPORARY = 'temporary',
-  PROBATION = 'probation',
+  PERMANENT = 'permanent',
 }
 
 export interface IUser extends Document {
@@ -29,25 +31,33 @@ export interface IUser extends Document {
   role: UserRole;
   department?: mongoose.Types.ObjectId;
   phone?: string;
-  
+
   // Employment & Job Details
   jobTitle?: string;
-  employmentStatus: EmploymentStatus;
-  startDate: Date; // Date of Hire
-  employmentContractUrl?: string; // URL to signed contract document
-  jobDescriptionUrl?: string; // URL to job description document
-  jobDescriptionAcknowledged: boolean;
-  workArea?: string; // Specific work area/location within institution
-  employeeId?: string; // Institution's employee ID number
-  
-  // Vacation Management
+  position?: string;
+  departmentWorkArea?: string;
+  employmentStatus?: EmploymentStatus;
+  startDate?: Date;
+  contractDocument?: string;
+  jobDescription?: string;
+
+  // Address & Personal Info
+  presentAddress?: string;
+  permanentAddress?: string;
+  nidNumber?: string;
+  dateOfBirth?: Date;
+  bloodGroup?: string;
+  emergencyContact?: {
+    name: string;
+    relationship: string;
+    phone: string;
+  };
+
   vacationBalance: number;
   rewardVacationBalance: number;
   lastAnnualVacationReset: Date;
   lastRewardCheck: Date;
   joiningDate: Date;
-  
-  // Account Status
   isActive: boolean;
   isEmailVerified: boolean;
   emailVerificationToken?: string;
@@ -55,7 +65,6 @@ export interface IUser extends Document {
   refreshToken?: string;
   resetPasswordToken?: string;
   resetPasswordExpires?: Date;
-  
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -85,7 +94,7 @@ const userSchema = new Schema<IUser>(
     role: {
       type: String,
       enum: Object.values(UserRole),
-      default: UserRole.GENERAL_EMPLOYEE,
+      default: UserRole.INSTRUCTOR,
       required: true,
     },
     department: {
@@ -96,47 +105,69 @@ const userSchema = new Schema<IUser>(
       type: String,
       trim: true,
     },
-    
     // Employment & Job Details
     jobTitle: {
+      type: String,
+      trim: true,
+    },
+    position: {
+      type: String,
+      trim: true,
+    },
+    departmentWorkArea: {
       type: String,
       trim: true,
     },
     employmentStatus: {
       type: String,
       enum: Object.values(EmploymentStatus),
-      default: EmploymentStatus.FULL_TIME,
-      required: true,
+      default: EmploymentStatus.PERMANENT,
     },
     startDate: {
       type: Date,
-      default: Date.now,
-      required: [true, 'Start date is required'],
     },
-    employmentContractUrl: {
+    contractDocument: {
       type: String,
       trim: true,
     },
-    jobDescriptionUrl: {
+    jobDescription: {
       type: String,
       trim: true,
     },
-    jobDescriptionAcknowledged: {
-      type: Boolean,
-      default: false,
-    },
-    workArea: {
+    // Address & Personal Info
+    presentAddress: {
       type: String,
       trim: true,
     },
-    employeeId: {
+    permanentAddress: {
       type: String,
-      unique: true,
-      sparse: true,
       trim: true,
     },
-    
-    // Vacation Management
+    nidNumber: {
+      type: String,
+      trim: true,
+    },
+    dateOfBirth: {
+      type: Date,
+    },
+    bloodGroup: {
+      type: String,
+      trim: true,
+    },
+    emergencyContact: {
+      name: {
+        type: String,
+        trim: true,
+      },
+      relationship: {
+        type: String,
+        trim: true,
+      },
+      phone: {
+        type: String,
+        trim: true,
+      },
+    },
     vacationBalance: {
       type: Number,
       default: 21,
@@ -159,8 +190,6 @@ const userSchema = new Schema<IUser>(
       type: Date,
       default: Date.now,
     },
-    
-    // Account Status
     isActive: {
       type: Boolean,
       default: true,

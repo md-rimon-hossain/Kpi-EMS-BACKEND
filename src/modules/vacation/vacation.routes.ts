@@ -1,108 +1,180 @@
 import { Router } from 'express';
 import { VacationController } from './vacation.controller';
-import { authenticate, authorize } from '../../middlewares/auth.middleware';
-import { UserRole } from '../user/user.model';
+import { authenticate } from '../../middlewares/auth.middleware';
+import {
+  requirePermission,
+  requireAnyPermission,
+} from '../../middlewares/permission.middleware';
+import { Permission } from '../../types/permissions';
 
 const router = Router();
 const vacationController = new VacationController();
 
 router.use(authenticate);
 
-// Apply for vacation (all authenticated users)
-router.post('/', (req, res, next) =>
-  vacationController.applyVacation(req, res, next)
+/**
+ * @route   POST /api/vacations
+ * @desc    Apply for vacation
+ * @access  Private (Requires APPLY_VACATION permission)
+ */
+router.post(
+  '/',
+  requirePermission(Permission.APPLY_VACATION),
+  (req, res, next) => vacationController.applyVacation(req, res, next)
 );
 
-// Get my vacations
-router.get('/my-vacations', (req, res, next) =>
-  vacationController.getMyVacations(req, res, next)
+/**
+ * @route   GET /api/vacations/my-vacations
+ * @desc    Get my vacations
+ * @access  Private (Requires VIEW_OWN_VACATIONS permission)
+ */
+router.get(
+  '/my-vacations',
+  requirePermission(Permission.VIEW_OWN_VACATIONS),
+  (req, res, next) => vacationController.getMyVacations(req, res, next)
 );
 
-// Get pending vacations for chief instructor
+/**
+ * @route   GET /api/vacations/pending/chief
+ * @desc    Get pending vacations for chief instructor
+ * @access  Private (Requires APPROVE_AS_CHIEF permission)
+ */
 router.get(
   '/pending/chief',
-  authorize(UserRole.CHIEF_INSTRUCTOR),
+  requirePermission(Permission.APPROVE_AS_CHIEF),
   (req, res, next) => vacationController.getPendingForChief(req, res, next)
 );
 
-// Get pending vacations for principal
+/**
+ * @route   GET /api/vacations/pending/principal
+ * @desc    Get pending vacations for principal
+ * @access  Private (Requires APPROVE_AS_PRINCIPAL permission)
+ */
 router.get(
   '/pending/principal',
-  authorize(UserRole.PRINCIPAL),
+  requirePermission(Permission.APPROVE_AS_PRINCIPAL),
   (req, res, next) => vacationController.getPendingForPrincipal(req, res, next)
 );
 
-// Get all vacations (admin only)
+/**
+ * @route   GET /api/vacations
+ * @desc    Get all vacations
+ * @access  Private (Requires VIEW_ALL_VACATIONS permission)
+ */
 router.get(
   '/',
-  authorize(UserRole.SUPER_ADMIN, UserRole.PRINCIPAL, UserRole.GENERAL_SHAKHA),
+  requirePermission(Permission.VIEW_ALL_VACATIONS),
   (req, res, next) => vacationController.getAllVacations(req, res, next)
 );
 
-// Get vacations by department
+/**
+ * @route   GET /api/vacations/department/:departmentId
+ * @desc    Get vacations by department
+ * @access  Private (Requires VIEW_DEPARTMENT_VACATIONS or VIEW_ALL_VACATIONS)
+ */
 router.get(
   '/department/:departmentId',
-  authorize(
-    UserRole.SUPER_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.GENERAL_SHAKHA,
-    UserRole.CHIEF_INSTRUCTOR
-  ),
+  requireAnyPermission([
+    Permission.VIEW_DEPARTMENT_VACATIONS,
+    Permission.VIEW_ALL_VACATIONS,
+  ]),
   (req, res, next) =>
     vacationController.getVacationsByDepartment(req, res, next)
 );
 
-// Review vacation by chief instructor
+/**
+ * @route   PUT /api/vacations/:id/review/chief
+ * @desc    Review vacation by chief instructor
+ * @access  Private (Requires APPROVE_AS_CHIEF permission)
+ */
 router.put(
   '/:id/review/chief',
-  authorize(UserRole.CHIEF_INSTRUCTOR),
+  requirePermission(Permission.APPROVE_AS_CHIEF),
   (req, res, next) => vacationController.reviewByChief(req, res, next)
 );
 
-// Review vacation by principal
+/**
+ * @route   PUT /api/vacations/:id/review/principal
+ * @desc    Review vacation by principal
+ * @access  Private (Requires APPROVE_AS_PRINCIPAL permission)
+ */
 router.put(
   '/:id/review/principal',
-  authorize(UserRole.PRINCIPAL),
+  requirePermission(Permission.APPROVE_AS_PRINCIPAL),
   (req, res, next) => vacationController.reviewByPrincipal(req, res, next)
 );
 
-// Get vacation summary
-router.get('/summary/me', (req, res, next) =>
-  vacationController.getVacationSummary(req, res, next)
-);
-
-// Get vacation summary for specific user (admins only)
+/**
+ * @route   GET /api/vacations/summary/me
+ * @desc    Get vacation summary for current user
+ * @access  Private (Requires VIEW_OWN_VACATIONS permission)
+ */
 router.get(
-  '/summary/:userId',
-  authorize(UserRole.SUPER_ADMIN, UserRole.PRINCIPAL, UserRole.GENERAL_SHAKHA),
+  '/summary/me',
+  requirePermission(Permission.VIEW_OWN_VACATIONS),
   (req, res, next) => vacationController.getVacationSummary(req, res, next)
 );
 
-// Check reward eligibility
-router.post('/rewards/check', (req, res, next) =>
-  vacationController.checkRewardEligibility(req, res, next)
+/**
+ * @route   GET /api/vacations/summary/:userId
+ * @desc    Get vacation summary for specific user
+ * @access  Private (Requires VIEW_ALL_VACATIONS permission)
+ */
+router.get(
+  '/summary/:userId',
+  requirePermission(Permission.VIEW_ALL_VACATIONS),
+  (req, res, next) => vacationController.getVacationSummary(req, res, next)
 );
 
-// Check reward eligibility for specific user (admins only)
+/**
+ * @route   POST /api/vacations/rewards/check
+ * @desc    Check reward eligibility for current user
+ * @access  Private (Requires VIEW_OWN_VACATIONS permission)
+ */
 router.post(
-  '/rewards/check/:userId',
-  authorize(UserRole.SUPER_ADMIN, UserRole.PRINCIPAL),
+  '/rewards/check',
+  requirePermission(Permission.VIEW_OWN_VACATIONS),
   (req, res, next) => vacationController.checkRewardEligibility(req, res, next)
 );
 
-// Get vacation statistics (admins only)
+/**
+ * @route   POST /api/vacations/rewards/check/:userId
+ * @desc    Check reward eligibility for specific user
+ * @access  Private (Requires VIEW_ALL_VACATIONS permission)
+ */
+router.post(
+  '/rewards/check/:userId',
+  requirePermission(Permission.VIEW_ALL_VACATIONS),
+  (req, res, next) => vacationController.checkRewardEligibility(req, res, next)
+);
+
+/**
+ * @route   GET /api/vacations/stats/overview
+ * @desc    Get vacation statistics
+ * @access  Private (Requires VIEW_STATISTICS permission)
+ */
 router.get(
   '/stats/overview',
-  authorize(UserRole.SUPER_ADMIN, UserRole.PRINCIPAL, UserRole.GENERAL_SHAKHA),
+  requirePermission(Permission.VIEW_STATISTICS),
   (req, res, next) => vacationController.getStatistics(req, res, next)
 );
 
-// Download PDF approval letter
-router.get('/:id/pdf', (req, res, next) =>
-  vacationController.downloadPDF(req, res, next)
+/**
+ * @route   GET /api/vacations/:id/pdf
+ * @desc    Download PDF approval letter
+ * @access  Private (Requires DOWNLOAD_VACATION_PDF permission)
+ */
+router.get(
+  '/:id/pdf',
+  requirePermission(Permission.DOWNLOAD_VACATION_PDF),
+  (req, res, next) => vacationController.downloadPDF(req, res, next)
 );
 
-// Get vacation by ID
+/**
+ * @route   GET /api/vacations/:id
+ * @desc    Get vacation by ID
+ * @access  Private (Owner or VIEW_ALL_VACATIONS permission - checked in controller)
+ */
 router.get('/:id', (req, res, next) =>
   vacationController.getVacationById(req, res, next)
 );
