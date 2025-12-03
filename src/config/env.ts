@@ -15,7 +15,7 @@ export const config = {
       'access-secret-key') as string,
     refreshSecret: (process.env.JWT_REFRESH_SECRET ||
       'refresh-secret-key') as string,
-    accessExpiresIn: (process.env.JWT_ACCESS_EXPIRES_IN || '15m') as
+    accessExpiresIn: (process.env.JWT_ACCESS_EXPIRES_IN || '1h') as
       | string
       | number,
     refreshExpiresIn: (process.env.JWT_REFRESH_EXPIRES_IN || '7d') as

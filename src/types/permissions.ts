@@ -7,6 +7,7 @@ export enum UserRole {
   SUPER_ADMIN = 'super_admin',
   PRINCIPAL = 'principal',
   VICE_PRINCIPAL = 'vice_principal',
+  GENERAL_HEAD = 'general_head',
   GENERAL_SHAKHA = 'general_shakha',
   CHIEF_INSTRUCTOR = 'chief_instructor',
   INSTRUCTOR = 'instructor',
@@ -57,6 +58,25 @@ export enum Permission {
   // System Settings
   MANAGE_SYSTEM_SETTINGS = 'manage_system_settings',
   VIEW_SYSTEM_LOGS = 'view_system_logs',
+
+  // Inventory Management
+  VIEW_INVENTORY = 'view_inventory',
+  CREATE_INVENTORY = 'create_inventory',
+  EDIT_INVENTORY = 'edit_inventory',
+  DELETE_INVENTORY = 'delete_inventory',
+
+  // Lab Management
+  VIEW_LABS = 'view_labs',
+  CREATE_LAB = 'create_lab',
+  EDIT_LAB = 'edit_lab',
+  DELETE_LAB = 'delete_lab',
+
+  // Loan Management
+  VIEW_LOANS = 'view_loans',
+  VIEW_OWN_LOANS = 'view_own_loans',
+  REQUEST_LOAN = 'request_loan',
+  APPROVE_LOAN = 'approve_loan',
+  RETURN_LOAN = 'return_loan',
 }
 
 /**
@@ -85,6 +105,11 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.VIEW_DASHBOARD,
     Permission.VIEW_REPORTS,
     Permission.VIEW_STATISTICS,
+    // Inventory & Lab & Loan Management
+    Permission.VIEW_INVENTORY,
+    Permission.VIEW_LABS,
+    Permission.VIEW_LOANS,
+    Permission.APPROVE_LOAN,
   ],
 
   [UserRole.VICE_PRINCIPAL]: [
@@ -101,6 +126,46 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.VIEW_DASHBOARD,
     Permission.VIEW_REPORTS,
     Permission.VIEW_STATISTICS,
+    // Inventory & Lab & Loan Management
+    Permission.VIEW_INVENTORY,
+    Permission.VIEW_LABS,
+    Permission.VIEW_LOANS,
+  ],
+
+  [UserRole.GENERAL_HEAD]: [
+    Permission.VIEW_ALL_USERS,
+    Permission.CREATE_USER,
+    Permission.EDIT_USER,
+    Permission.DELETE_USER,
+    Permission.VIEW_DEPARTMENTS,
+    Permission.CREATE_DEPARTMENT,
+    Permission.EDIT_DEPARTMENT,
+    Permission.DELETE_DEPARTMENT,
+    Permission.APPLY_VACATION,
+    Permission.VIEW_OWN_VACATIONS,
+    Permission.VIEW_ALL_VACATIONS,
+    Permission.APPROVE_AS_PRINCIPAL,
+    Permission.REJECT_VACATION,
+    Permission.DOWNLOAD_VACATION_PDF,
+    Permission.VIEW_OWN_PROFILE,
+    Permission.EDIT_OWN_PROFILE,
+    Permission.VIEW_OTHERS_PROFILE,
+    Permission.CHANGE_PASSWORD,
+    Permission.VIEW_DASHBOARD,
+    Permission.VIEW_REPORTS,
+    Permission.VIEW_STATISTICS,
+    // Inventory & Lab & Loan Management (Full Access)
+    Permission.VIEW_INVENTORY,
+    Permission.CREATE_INVENTORY,
+    Permission.EDIT_INVENTORY,
+    Permission.DELETE_INVENTORY,
+    Permission.VIEW_LABS,
+    Permission.CREATE_LAB,
+    Permission.EDIT_LAB,
+    Permission.DELETE_LAB,
+    Permission.VIEW_LOANS,
+    Permission.APPROVE_LOAN,
+    Permission.RETURN_LOAN,
   ],
 
   [UserRole.GENERAL_SHAKHA]: [
@@ -118,6 +183,12 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.CHANGE_PASSWORD,
     Permission.VIEW_DASHBOARD,
     Permission.VIEW_STATISTICS,
+    // Inventory & Lab Management
+    Permission.VIEW_INVENTORY,
+    Permission.CREATE_INVENTORY,
+    Permission.EDIT_INVENTORY,
+    Permission.VIEW_LABS,
+    Permission.VIEW_LOANS,
   ],
 
   [UserRole.CHIEF_INSTRUCTOR]: [
@@ -135,6 +206,17 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.CHANGE_PASSWORD,
     Permission.VIEW_DASHBOARD,
     Permission.VIEW_STATISTICS,
+    // Inventory & Lab & Loan Management (Department Level)
+    Permission.VIEW_INVENTORY,
+    Permission.CREATE_INVENTORY,
+    Permission.EDIT_INVENTORY,
+    Permission.VIEW_LABS,
+    Permission.CREATE_LAB,
+    Permission.EDIT_LAB,
+    Permission.VIEW_LOANS,
+    Permission.REQUEST_LOAN,
+    Permission.APPROVE_LOAN,
+    Permission.RETURN_LOAN,
   ],
 
   // All staff roles have basic permissions
@@ -147,6 +229,10 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.EDIT_OWN_PROFILE,
     Permission.CHANGE_PASSWORD,
     Permission.VIEW_DASHBOARD,
+    // Loan Management
+    Permission.VIEW_LABS,
+    Permission.REQUEST_LOAN,
+    Permission.VIEW_OWN_LOANS,
   ],
 
   [UserRole.CRAFT_INSTRUCTOR]: [
@@ -158,6 +244,10 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.EDIT_OWN_PROFILE,
     Permission.CHANGE_PASSWORD,
     Permission.VIEW_DASHBOARD,
+    // Loan Management
+    Permission.VIEW_LABS,
+    Permission.REQUEST_LOAN,
+    Permission.VIEW_OWN_LOANS,
   ],
 
   [UserRole.ASSISTANT_INSTRUCTOR]: [
@@ -169,6 +259,10 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.EDIT_OWN_PROFILE,
     Permission.CHANGE_PASSWORD,
     Permission.VIEW_DASHBOARD,
+    // Loan Management
+    Permission.VIEW_LABS,
+    Permission.REQUEST_LOAN,
+    Permission.VIEW_OWN_LOANS,
   ],
 
   [UserRole.OFFICE_STAFF]: [
@@ -191,6 +285,11 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.EDIT_OWN_PROFILE,
     Permission.CHANGE_PASSWORD,
     Permission.VIEW_DASHBOARD,
+    // Loan Management
+    Permission.VIEW_LABS,
+    Permission.REQUEST_LOAN,
+    Permission.VIEW_OWN_LOANS,
+    Permission.RETURN_LOAN,
   ],
 
   [UserRole.LIBRARY_STAFF]: [

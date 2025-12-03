@@ -18,7 +18,7 @@ export const generateVerificationCode = (): string => {
 // Store verification code
 export const storeVerificationCode = (email: string, code: string): void => {
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 minutes
+  const expiresAt = new Date(now.getTime() + 2 * 60 * 1000); // 2 minutes (reduced for development)
 
   verificationCodes.set(email.toLowerCase(), {
     code,

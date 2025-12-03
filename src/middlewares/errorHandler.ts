@@ -15,12 +15,22 @@ export class AppError extends Error {
 
 export const errorHandler = (
   err: any,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void => {
   err.statusCode = err.statusCode || 500;
   err.message = err.message || 'Internal Server Error';
+
+  // Log error for debugging
+  console.error('=== Error Handler ===');
+  console.error('Path:', req.method, req.path);
+  console.error('Error:', err.message);
+  console.error('Status:', err.statusCode);
+  if (err.name) console.error('Error Name:', err.name);
+  if (process.env.NODE_ENV === 'development') {
+    console.error('Stack:', err.stack);
+  }
 
   // MongoDB duplicate key error
   if (err.code === 11000) {
@@ -36,9 +46,9 @@ export const errorHandler = (
     err.statusCode = 400;
   }
 
-  // MongoDB cast error
-  if (err.name === 'CastError') {
-    err.message = 'Invalid ID format';
+  // MongoDB cast error - only if not already a custom AppError
+  if (err.name === 'CastError' && !err.isOperational) {
+    err.message = `Invalid ID format: ${err.path}`;
     err.statusCode = 400;
   }
 

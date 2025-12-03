@@ -28,6 +28,55 @@ export class VacationController {
     }
   }
 
+  async updateVacation(
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const { vacationType, startDate, endDate, reason } = req.body;
+
+      const vacation = await vacationService.updateVacation(
+        req.params.id,
+        req.user!.id,
+        { vacationType, startDate, endDate, reason }
+      );
+
+      res.json({
+        success: true,
+        message: 'Vacation request updated successfully',
+        data: { vacation },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateVacationDates(
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const { startDate, endDate, remarks } = req.body;
+
+      const vacation = await vacationService.updateVacationDates(
+        req.params.id,
+        req.user!.id,
+        req.user!.role,
+        { startDate, endDate, remarks }
+      );
+
+      res.json({
+        success: true,
+        message: 'Vacation dates updated successfully',
+        data: { vacation },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async reviewByChief(
     req: AuthRequest,
     res: Response,
@@ -63,13 +112,23 @@ export class VacationController {
   ): Promise<void> {
     try {
       const { status, remarks } = req.body;
+      console.log('=== Principal Review Request ===');
+      console.log('Vacation ID from params:', req.params.id);
+      console.log('Principal ID from user:', req.user?.id);
+      console.log('Status:', status);
+      console.log('User object:', req.user);
+
       if (!status) {
         throw new AppError('Status is required', 400);
       }
 
+      if (!req.user || !req.user.id) {
+        throw new AppError('User not authenticated', 401);
+      }
+
       const vacation = await vacationService.reviewVacationByPrincipal(
         req.params.id,
-        req.user!.id,
+        req.user.id,
         status,
         remarks
       );
@@ -80,6 +139,7 @@ export class VacationController {
         data: { vacation },
       });
     } catch (error) {
+      console.error('Principal review error:', error);
       next(error);
     }
   }

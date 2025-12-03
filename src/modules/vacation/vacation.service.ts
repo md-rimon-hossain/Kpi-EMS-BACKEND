@@ -7,6 +7,7 @@ import {
 import { User, UserRole } from '../user/user.model';
 import { Department } from '../department/department.model';
 import { AppError } from '../../middlewares/errorHandler';
+import mongoose from 'mongoose';
 import { sendLeaveNotification } from '../../utils/email.util';
 import {
   validateVacationDates,
@@ -17,7 +18,6 @@ import {
   checkAndResetAnnualLeave,
   checkAndAwardRewardVacation,
 } from '../../utils/vacation.util';
-
 export class VacationService {
   async applyVacation(data: {
     employeeId: string;
@@ -29,6 +29,14 @@ export class VacationService {
     isRewardVacation?: boolean;
     isExtension?: boolean;
   }): Promise<IVacation> {
+    // Validate ObjectId formats
+    if (!mongoose.Types.ObjectId.isValid(data.employeeId)) {
+      throw new AppError('Invalid employee ID format', 400);
+    }
+    if (!mongoose.Types.ObjectId.isValid(data.departmentId)) {
+      throw new AppError('Invalid department ID format', 400);
+    }
+
     const employee = await User.findById(data.employeeId);
     if (!employee || !employee.isActive) {
       throw new AppError('Employee not found', 404);
@@ -37,6 +45,21 @@ export class VacationService {
     const department = await Department.findById(data.departmentId);
     if (!department) {
       throw new AppError('Department not found', 404);
+    }
+
+    // Check for existing pending/approved_by_chief vacation requests
+    const existingPendingVacation = await Vacation.findOne({
+      employee: data.employeeId,
+      status: {
+        $in: [VacationStatus.PENDING, VacationStatus.APPROVED_BY_CHIEF],
+      },
+    });
+
+    if (existingPendingVacation) {
+      throw new AppError(
+        'You already have a pending vacation request. Please wait until it is fully approved or rejected before applying for a new one.',
+        400
+      );
     }
 
     // Check and reset annual vacation if needed
@@ -152,12 +175,223 @@ export class VacationService {
     return vacation;
   }
 
+  async updateVacation(
+    vacationId: string,
+    employeeId: string,
+    data: {
+      vacationType?: VacationType;
+      startDate?: Date;
+      endDate?: Date;
+      reason?: string;
+    }
+  ): Promise<IVacation> {
+    // Validate ObjectId formats
+    if (!mongoose.Types.ObjectId.isValid(vacationId)) {
+      throw new AppError('Invalid vacation ID format', 400);
+    }
+    if (!mongoose.Types.ObjectId.isValid(employeeId)) {
+      throw new AppError('Invalid employee ID format', 400);
+    }
+
+    const vacation = await Vacation.findById(vacationId).populate(
+      'employee department'
+    );
+    if (!vacation) {
+      throw new AppError('Vacation request not found', 404);
+    }
+
+    // Check if employee owns this vacation
+    const employeeIdStr =
+      typeof vacation.employee === 'object' && vacation.employee._id
+        ? vacation.employee._id.toString()
+        : String(vacation.employee);
+
+    if (employeeIdStr !== employeeId) {
+      throw new AppError('You can only edit your own vacation requests', 403);
+    }
+
+    // Only allow editing if vacation is still pending (not yet approved by chief)
+    if (vacation.status !== VacationStatus.PENDING) {
+      throw new AppError(
+        'Cannot edit vacation request after it has been reviewed by Chief Instructor',
+        400
+      );
+    }
+
+    // Update fields if provided
+    if (data.vacationType) {
+      vacation.vacationType = data.vacationType;
+    }
+    if (data.reason) {
+      vacation.reason = data.reason;
+    }
+
+    // If dates are being updated, recalculate days
+    if (data.startDate || data.endDate) {
+      const newStartDate = data.startDate
+        ? new Date(data.startDate)
+        : vacation.startDate;
+      const newEndDate = data.endDate
+        ? new Date(data.endDate)
+        : vacation.endDate;
+
+      // Validate dates
+      const dateValidation = validateVacationDates(newStartDate, newEndDate);
+      if (!dateValidation.valid) {
+        throw new AppError(dateValidation.error!, 400);
+      }
+
+      // Calculate new days
+      const diffTime = Math.abs(newEndDate.getTime() - newStartDate.getTime());
+      const totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+      const workingDays = calculateWorkingDays(newStartDate, newEndDate);
+
+      if (workingDays === 0) {
+        throw new AppError(
+          'No working days in the selected date range. Friday and Saturday are weekends.',
+          400
+        );
+      }
+
+      // Check balance with new working days
+      const balanceValidation = await validateVacationBalance(
+        employeeId,
+        workingDays,
+        vacation.isRewardVacation
+      );
+      if (!balanceValidation.valid) {
+        throw new AppError(balanceValidation.error!, 400);
+      }
+
+      vacation.startDate = newStartDate;
+      vacation.endDate = newEndDate;
+      vacation.totalDays = totalDays;
+      vacation.workingDays = workingDays;
+    }
+
+    await vacation.save();
+    return vacation;
+  }
+
+  async updateVacationDates(
+    vacationId: string,
+    reviewerId: string,
+    reviewerRole: UserRole,
+    data: {
+      startDate?: Date;
+      endDate?: Date;
+      remarks?: string;
+    }
+  ): Promise<IVacation> {
+    // Validate ObjectId formats
+    if (!mongoose.Types.ObjectId.isValid(vacationId)) {
+      throw new AppError('Invalid vacation ID format', 400);
+    }
+    if (!mongoose.Types.ObjectId.isValid(reviewerId)) {
+      throw new AppError('Invalid reviewer ID format', 400);
+    }
+
+    const vacation = await Vacation.findById(vacationId).populate(
+      'employee department'
+    );
+    if (!vacation) {
+      throw new AppError('Vacation request not found', 404);
+    }
+
+    const reviewer = await User.findById(reviewerId);
+    if (!reviewer) {
+      throw new AppError('Reviewer not found', 404);
+    }
+
+    // Check authorization
+    if (reviewerRole === UserRole.CHIEF_INSTRUCTOR) {
+      if (reviewer.role !== UserRole.CHIEF_INSTRUCTOR) {
+        throw new AppError('Unauthorized', 403);
+      }
+      // Chief can only edit if status is PENDING or APPROVED_BY_CHIEF
+      if (
+        ![VacationStatus.PENDING, VacationStatus.APPROVED_BY_CHIEF].includes(
+          vacation.status
+        )
+      ) {
+        throw new AppError('Cannot edit vacation at this stage', 400);
+      }
+    } else if (reviewerRole === UserRole.PRINCIPAL) {
+      if (reviewer.role !== UserRole.PRINCIPAL) {
+        throw new AppError('Unauthorized', 403);
+      }
+      // Principal can edit at any stage except REJECTED or fully APPROVED
+      if (
+        [VacationStatus.REJECTED, VacationStatus.APPROVED].includes(
+          vacation.status
+        )
+      ) {
+        throw new AppError('Cannot edit approved or rejected vacation', 400);
+      }
+    } else {
+      throw new AppError('Unauthorized to edit vacation dates', 403);
+    }
+
+    // Update dates if provided
+    if (data.startDate || data.endDate) {
+      const newStartDate = data.startDate
+        ? new Date(data.startDate)
+        : vacation.startDate;
+      const newEndDate = data.endDate
+        ? new Date(data.endDate)
+        : vacation.endDate;
+
+      // Validate dates
+      const dateValidation = validateVacationDates(newStartDate, newEndDate);
+      if (!dateValidation.valid) {
+        throw new AppError(dateValidation.error!, 400);
+      }
+
+      // Calculate new days
+      const diffTime = Math.abs(newEndDate.getTime() - newStartDate.getTime());
+      const totalDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+      const workingDays = calculateWorkingDays(newStartDate, newEndDate);
+
+      if (workingDays === 0) {
+        throw new AppError(
+          'No working days in the selected date range. Friday and Saturday are weekends.',
+          400
+        );
+      }
+
+      vacation.startDate = newStartDate;
+      vacation.endDate = newEndDate;
+      vacation.totalDays = totalDays;
+      vacation.workingDays = workingDays;
+    }
+
+    // Add remarks if provided
+    if (data.remarks) {
+      if (reviewerRole === UserRole.CHIEF_INSTRUCTOR) {
+        vacation.chiefRemarks = data.remarks;
+      } else if (reviewerRole === UserRole.PRINCIPAL) {
+        vacation.principalRemarks = data.remarks;
+      }
+    }
+
+    await vacation.save();
+    return vacation;
+  }
+
   async reviewVacationByChief(
     vacationId: string,
     chiefId: string,
     status: VacationStatus,
     remarks?: string
   ): Promise<IVacation> {
+    // Validate ObjectId formats
+    if (!mongoose.Types.ObjectId.isValid(vacationId)) {
+      throw new AppError('Invalid vacation ID format', 400);
+    }
+    if (!mongoose.Types.ObjectId.isValid(chiefId)) {
+      throw new AppError('Invalid chief ID format', 400);
+    }
+
     const vacation = await Vacation.findById(vacationId).populate(
       'employee department'
     );
@@ -227,6 +461,14 @@ export class VacationService {
     status: VacationStatus,
     remarks?: string
   ): Promise<IVacation> {
+    // Validate ObjectId formats
+    if (!mongoose.Types.ObjectId.isValid(vacationId)) {
+      throw new AppError('Invalid vacation ID format', 400);
+    }
+    if (!mongoose.Types.ObjectId.isValid(principalId)) {
+      throw new AppError('Invalid principal ID format', 400);
+    }
+
     const vacation = await Vacation.findById(vacationId).populate(
       'employee department'
     );
@@ -256,8 +498,14 @@ export class VacationService {
 
       // Deduct balance NOW on final approval
       if (!vacation.isExtension) {
+        // Extract employee ID - handle both populated and unpopulated cases
+        const employeeId =
+          typeof vacation.employee === 'object' && vacation.employee._id
+            ? vacation.employee._id.toString()
+            : String(vacation.employee);
+
         await deductVacationDays(
-          vacation.employee.toString(),
+          employeeId,
           vacation.workingDays,
           vacation.isRewardVacation
         );
@@ -295,6 +543,11 @@ export class VacationService {
   }
 
   async getVacationById(vacationId: string): Promise<IVacation> {
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(vacationId)) {
+      throw new AppError('Invalid vacation ID format', 400);
+    }
+
     const vacation = await Vacation.findById(vacationId)
       .populate('employee', 'name email role')
       .populate('department', 'name code')
@@ -309,6 +562,11 @@ export class VacationService {
   }
 
   async getVacationByIdForPDF(vacationId: string): Promise<any> {
+    // Validate ObjectId format
+    if (!mongoose.Types.ObjectId.isValid(vacationId)) {
+      throw new AppError('Invalid vacation ID format', 400);
+    }
+
     const vacation = await Vacation.findById(vacationId)
       .populate(
         'employee',

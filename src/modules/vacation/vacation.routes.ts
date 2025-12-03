@@ -24,6 +24,17 @@ router.post(
 );
 
 /**
+ * @route   PUT /api/vacations/:id
+ * @desc    Update vacation request (only for pending vacations before chief approval)
+ * @access  Private (Owner only)
+ */
+router.put(
+  '/:id',
+  requirePermission(Permission.APPLY_VACATION),
+  (req, res, next) => vacationController.updateVacation(req, res, next)
+);
+
+/**
  * @route   GET /api/vacations/my-vacations
  * @desc    Get my vacations
  * @access  Private (Requires VIEW_OWN_VACATIONS permission)
@@ -102,6 +113,20 @@ router.put(
   '/:id/review/principal',
   requirePermission(Permission.APPROVE_AS_PRINCIPAL),
   (req, res, next) => vacationController.reviewByPrincipal(req, res, next)
+);
+
+/**
+ * @route   PUT /api/vacations/:id/dates
+ * @desc    Update vacation dates (Chief Instructor or Principal)
+ * @access  Private (Requires APPROVE_AS_CHIEF or APPROVE_AS_PRINCIPAL permission)
+ */
+router.put(
+  '/:id/dates',
+  requireAnyPermission([
+    Permission.APPROVE_AS_CHIEF,
+    Permission.APPROVE_AS_PRINCIPAL,
+  ]),
+  (req, res, next) => vacationController.updateVacationDates(req, res, next)
 );
 
 /**

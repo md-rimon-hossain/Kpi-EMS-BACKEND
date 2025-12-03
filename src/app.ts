@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
+import morgan from 'morgan';
 import { config } from './config/env';
 import { errorHandler, notFound } from './middlewares/errorHandler';
 
@@ -11,6 +12,9 @@ import authRoutes from './modules/auth/auth.routes';
 import userRoutes from './modules/user/user.routes';
 import departmentRoutes from './modules/department/department.routes';
 import vacationRoutes from './modules/vacation/vacation.routes';
+import inventoryRoutes from './modules/inventory/inventory.routes';
+import labRoutes from './modules/lab/lab.routes';
+import loanRoutes from './modules/loan/loan.routes';
 
 const app: Application = express();
 
@@ -23,11 +27,13 @@ app.use(
   })
 );
 
+app.use(morgan('dev')); // Standard Apache combined log format for production
+
 // Body parsing middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.use(compression());
+app.use(compression() as any);
 
 // Health check
 app.get('/health', (_req: Request, res: Response) => {
@@ -43,6 +49,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/vacations', vacationRoutes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/labs', labRoutes);
+app.use('/api/loans', loanRoutes);
 
 // 404 handler
 app.use(notFound);
