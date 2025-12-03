@@ -17,23 +17,16 @@ export enum ItemStatus {
 
 export interface IInventoryItem extends Document {
   _id: mongoose.Types.ObjectId;
-  name: string;
-  description?: string;
-  category: string;
-  department: mongoose.Types.ObjectId;
-  itemCode: string;
-  serialNumber?: string;
+  name: string; // Auto-generated
+  serialNumber: string; // Auto-generated
   quantity: number;
   availableQuantity: number;
   condition: ItemCondition;
   status: ItemStatus;
-  purchaseDate?: Date;
-  purchasePrice?: number;
-  location: string;
-  manufacturer?: string;
-  modelName?: string;
-  specifications?: string;
-  image?: string;
+  department: mongoose.Types.ObjectId;
+  description?: string;
+  image?: string; // Cloudinary URL
+  imagePublicId?: string; // Cloudinary public ID for deletion
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -43,34 +36,15 @@ const inventoryItemSchema = new Schema<IInventoryItem>(
   {
     name: {
       type: String,
-      required: [true, 'Item name is required'],
       trim: true,
-    },
-    description: {
-      type: String,
-      trim: true,
-    },
-    category: {
-      type: String,
-      required: [true, 'Category is required'],
-      trim: true,
-    },
-    department: {
-      type: Schema.Types.ObjectId,
-      ref: 'Department',
-      required: [true, 'Department is required'],
-    },
-    itemCode: {
-      type: String,
-      required: [true, 'Item code is required'],
       unique: true,
-      uppercase: true,
-      trim: true,
+      // Not required here - will be auto-generated in pre-save hook
     },
     serialNumber: {
       type: String,
+      unique: true,
       trim: true,
-      sparse: true,
+      // Not required here - will be auto-generated in pre-save hook
     },
     quantity: {
       type: Number,
@@ -86,38 +60,26 @@ const inventoryItemSchema = new Schema<IInventoryItem>(
     condition: {
       type: String,
       enum: Object.values(ItemCondition),
-      default: ItemCondition.GOOD,
+      required: [true, 'Condition is required'],
     },
     status: {
       type: String,
       enum: Object.values(ItemStatus),
       default: ItemStatus.AVAILABLE,
     },
-    purchaseDate: {
-      type: Date,
+    department: {
+      type: Schema.Types.ObjectId,
+      ref: 'Department',
+      required: [true, 'Department is required'],
     },
-    purchasePrice: {
-      type: Number,
-      min: 0,
-    },
-    location: {
-      type: String,
-      required: [true, 'Location/Inventory room is required'],
-      trim: true,
-    },
-    manufacturer: {
-      type: String,
-      trim: true,
-    },
-    modelName: {
-      type: String,
-      trim: true,
-    },
-    specifications: {
+    description: {
       type: String,
       trim: true,
     },
     image: {
+      type: String,
+    },
+    imagePublicId: {
       type: String,
     },
     isActive: {
@@ -130,10 +92,37 @@ const inventoryItemSchema = new Schema<IInventoryItem>(
   }
 );
 
+// Auto-generate name and serial number before save
+inventoryItemSchema.pre('save', async function (next) {
+  if (this.isNew) {
+    try {
+      // Get the count of all items to generate sequential numbers
+      const count = await InventoryItem.countDocuments();
+      const itemNumber = (count + 1).toString().padStart(6, '0');
+
+      // Generate name: ITEM-XXXXXX
+      this.name = `ITEM-${itemNumber}`;
+
+      // Generate serial number: INV-YYYYMMDD-XXXXXX
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = (today.getMonth() + 1).toString().padStart(2, '0');
+      const day = today.getDate().toString().padStart(2, '0');
+      this.serialNumber = `INV-${year}${month}${day}-${itemNumber}`;
+
+      next();
+    } catch (error: any) {
+      next(error);
+    }
+  } else {
+    next();
+  }
+});
+
 // Indexes for better performance
 inventoryItemSchema.index({ department: 1, isActive: 1 });
-inventoryItemSchema.index({ itemCode: 1 });
-inventoryItemSchema.index({ category: 1 });
+inventoryItemSchema.index({ serialNumber: 1 });
+inventoryItemSchema.index({ name: 1 });
 inventoryItemSchema.index({ status: 1 });
 
 export const InventoryItem = mongoose.model<IInventoryItem>(

@@ -12,7 +12,29 @@ export class UserController {
     next: NextFunction
   ): Promise<void> {
     try {
-      const user = await userService.createUser(req.body);
+      const imageBuffer = req.file?.buffer;
+
+      // Parse FormData fields
+      const userData = { ...req.body };
+
+      // Convert gmailVerified string to boolean
+      if (userData.gmailVerified !== undefined) {
+        userData.gmailVerified = userData.gmailVerified === 'true';
+      }
+
+      // Parse emergencyContact if it's a JSON string
+      if (
+        userData.emergencyContact &&
+        typeof userData.emergencyContact === 'string'
+      ) {
+        try {
+          userData.emergencyContact = JSON.parse(userData.emergencyContact);
+        } catch (e) {
+          // Keep as is if parsing fails
+        }
+      }
+
+      const user = await userService.createUser(userData, imageBuffer);
 
       res.status(201).json({
         success: true,
@@ -30,11 +52,27 @@ export class UserController {
     next: NextFunction
   ): Promise<void> {
     try {
+      const user = req.user;
       const { role, department, isActive } = req.query;
+
+      let departmentFilter = department as string;
+
+      // Chief Instructor and General Head can only see users from their department
+      if (
+        user &&
+        (user.role === 'chief_instructor' || user.role === 'general_head')
+      ) {
+        // Fetch user's department from database
+        const User = (await import('./user.model')).User;
+        const fullUser = await User.findById(user.id).select('department');
+        if (fullUser && fullUser.department) {
+          departmentFilter = fullUser.department.toString();
+        }
+      }
 
       const users = await userService.getAllUsers({
         role: role as any,
-        department: department as string,
+        department: departmentFilter,
         isActive:
           isActive === 'true' ? true : isActive === 'false' ? false : undefined,
       });
@@ -72,7 +110,12 @@ export class UserController {
     next: NextFunction
   ): Promise<void> {
     try {
-      const user = await userService.updateUser(req.params.id, req.body);
+      const imageBuffer = req.file?.buffer;
+      const user = await userService.updateUser(
+        req.params.id,
+        req.body,
+        imageBuffer
+      );
 
       res.json({
         success: true,

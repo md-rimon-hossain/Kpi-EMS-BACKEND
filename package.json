@@ -7,7 +7,9 @@
     "dev": "nodemon src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "init": "ts-node src/scripts/initSuperAdmin.ts"
+    "init": "ts-node src/scripts/initSuperAdmin.ts",
+    "init:departments": "ts-node src/scripts/initSpecialDepartments.ts",
+    "init:system": "ts-node src/scripts/initSystem.ts"
   },
   "keywords": [
     "express",

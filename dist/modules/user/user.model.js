@@ -97,6 +97,15 @@ const userSchema = new mongoose_1.Schema({
         type: String,
         trim: true,
     },
+    profileImage: {
+        type: String,
+        trim: true,
+    },
+    profileImagePublicId: {
+        type: String,
+        trim: true,
+        select: false,
+    },
     // Employment & Job Details
     jobTitle: {
         type: String,

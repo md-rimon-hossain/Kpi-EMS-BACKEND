@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { inventoryController } from './inventory.controller';
 import { authenticate } from '../../middlewares/auth.middleware';
 import { requirePermission } from '../../middlewares/permission.middleware';
+import { upload } from '../../middlewares/upload.middleware';
 import { Permission } from '../../types/permissions';
 
 const router = Router();
@@ -9,10 +10,11 @@ const router = Router();
 // All routes require authentication
 router.use(authenticate);
 
-// Create inventory item
+// Create inventory item (with image upload)
 router.post(
   '/',
   requirePermission(Permission.CREATE_INVENTORY),
+  upload.single('image') as any, // Type assertion for multer middleware
   inventoryController.createItem.bind(inventoryController)
 );
 
@@ -23,11 +25,11 @@ router.get(
   inventoryController.getAllItems.bind(inventoryController)
 );
 
-// Get categories
+// Get dashboard statistics (comprehensive)
 router.get(
-  '/categories',
+  '/dashboard/stats',
   requirePermission(Permission.VIEW_INVENTORY),
-  inventoryController.getCategories.bind(inventoryController)
+  inventoryController.getDashboardStats.bind(inventoryController)
 );
 
 // Get statistics
@@ -58,10 +60,11 @@ router.get(
   inventoryController.getItemById.bind(inventoryController)
 );
 
-// Update item
+// Update item (with image upload)
 router.put(
   '/:id',
   requirePermission(Permission.EDIT_INVENTORY),
+  upload.single('image') as any, // Type assertion for multer middleware
   inventoryController.updateItem.bind(inventoryController)
 );
 

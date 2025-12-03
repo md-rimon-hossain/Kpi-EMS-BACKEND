@@ -8,7 +8,7 @@ export declare class UserService {
         department?: string;
         phone?: string;
         gmailVerified?: boolean;
-    }): Promise<IUser>;
+    }, imageBuffer?: Buffer): Promise<IUser>;
     getAllUsers(filters: {
         role?: UserRole;
         department?: string;
@@ -22,7 +22,7 @@ export declare class UserService {
         department?: string;
         phone?: string;
         isActive?: boolean;
-    }): Promise<IUser>;
+    }, imageBuffer?: Buffer): Promise<IUser>;
     deleteUser(id: string): Promise<void>;
     updateLeaveBalance(userId: string, amount: number): Promise<IUser>;
     getUsersByDepartment(departmentId: string): Promise<IUser[]>;

@@ -9,13 +9,14 @@ const errorHandler_1 = require("../../middlewares/errorHandler");
 const department_model_1 = require("../department/department.model");
 const email_util_1 = require("../../utils/email.util");
 const verificationCode_util_1 = require("../../utils/verificationCode.util");
+const cloudinary_util_1 = require("../../utils/cloudinary.util");
 const crypto_1 = __importDefault(require("crypto"));
 class UserService {
     constructor() {
         // Temporary storage for verified Gmails (valid for 30 minutes)
         this.verifiedGmails = new Map();
     }
-    async createUser(data) {
+    async createUser(data, imageBuffer) {
         const existingUser = await user_model_1.User.findOne({ email: data.email });
         if (existingUser) {
             throw new errorHandler_1.AppError('Email already exists', 400);
@@ -41,10 +42,20 @@ class UserService {
                 throw new errorHandler_1.AppError('Department not found', 404);
             }
         }
+        // Upload profile image to Cloudinary if provided
+        let profileImage;
+        let profileImagePublicId;
+        if (imageBuffer) {
+            const uploadResult = await cloudinary_util_1.CloudinaryUtil.uploadImage(imageBuffer, 'users/profiles');
+            profileImage = uploadResult.url;
+            profileImagePublicId = uploadResult.publicId;
+        }
         // Super admins are pre-verified
         // Regular users who verified their Gmail with OTP are also pre-verified
         const user = await user_model_1.User.create({
             ...data,
+            profileImage,
+            profileImagePublicId,
             isEmailVerified: true, // Already verified via Gmail OTP or is super admin
         });
         return user;
@@ -72,7 +83,23 @@ class UserService {
         }
         return user;
     }
-    async updateUser(id, data) {
+    async updateUser(id, data, imageBuffer) {
+        // Get existing user to handle image deletion if needed
+        const existingUser = await user_model_1.User.findById(id).select('+profileImagePublicId');
+        if (!existingUser) {
+            throw new errorHandler_1.AppError('User not found', 404);
+        }
+        // Handle profile image update
+        if (imageBuffer) {
+            // Delete old image from Cloudinary if exists
+            if (existingUser.profileImagePublicId) {
+                await cloudinary_util_1.CloudinaryUtil.deleteImage(existingUser.profileImagePublicId);
+            }
+            // Upload new image
+            const uploadResult = await cloudinary_util_1.CloudinaryUtil.uploadImage(imageBuffer, 'users/profiles');
+            data.profileImage = uploadResult.url;
+            data.profileImagePublicId = uploadResult.publicId;
+        }
         // Verify department if provided
         if (data.department) {
             const department = await department_model_1.Department.findById(data.department);
@@ -92,10 +119,15 @@ class UserService {
         return user;
     }
     async deleteUser(id) {
-        const user = await user_model_1.User.findByIdAndDelete(id);
+        const user = await user_model_1.User.findById(id).select('+profileImagePublicId');
         if (!user) {
             throw new errorHandler_1.AppError('User not found', 404);
         }
+        // Delete profile image from Cloudinary if exists
+        if (user.profileImagePublicId) {
+            await cloudinary_util_1.CloudinaryUtil.deleteImage(user.profileImagePublicId);
+        }
+        await user_model_1.User.findByIdAndDelete(id);
     }
     async updateLeaveBalance(userId, amount) {
         const user = await user_model_1.User.findById(userId);

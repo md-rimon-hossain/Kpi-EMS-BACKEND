@@ -4,9 +4,10 @@
  */
 export declare enum UserRole {
     SUPER_ADMIN = "super_admin",
+    REGISTRAR_HEAD = "registrar_head",// Full admin access for Register branch
     PRINCIPAL = "principal",
     VICE_PRINCIPAL = "vice_principal",
-    GENERAL_HEAD = "general_head",
+    GENERAL_HEAD = "general_head",// Chief instructor level access for General branch
     GENERAL_SHAKHA = "general_shakha",
     CHIEF_INSTRUCTOR = "chief_instructor",
     INSTRUCTOR = "instructor",

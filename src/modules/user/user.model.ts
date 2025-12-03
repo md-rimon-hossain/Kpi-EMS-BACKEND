@@ -33,6 +33,8 @@ export interface IUser extends Document {
   role: UserRole;
   department?: mongoose.Types.ObjectId;
   phone?: string;
+  profileImage?: string;
+  profileImagePublicId?: string;
 
   // Employment & Job Details
   jobTitle?: string;
@@ -106,6 +108,15 @@ const userSchema = new Schema<IUser>(
     phone: {
       type: String,
       trim: true,
+    },
+    profileImage: {
+      type: String,
+      trim: true,
+    },
+    profileImagePublicId: {
+      type: String,
+      trim: true,
+      select: false,
     },
     // Employment & Job Details
     jobTitle: {

@@ -30,7 +30,7 @@ class LoanService {
             status: loan_model_1.LoanStatus.PENDING,
         });
         return loan.populate([
-            { path: 'inventoryItem', select: 'name itemCode category' },
+            { path: 'inventoryItem', select: 'name serialNumber' },
             { path: 'lab', select: 'name labCode' },
             { path: 'requestedBy', select: 'name email role' },
         ]);
@@ -50,11 +50,11 @@ class LoanService {
         if (filters?.inventoryItem) {
             query.inventoryItem = filters.inventoryItem;
         }
-        return loan_model_1.Loan.find(query)
+        let loans = await loan_model_1.Loan.find(query)
             .populate([
             {
                 path: 'inventoryItem',
-                select: 'name itemCode category department',
+                select: 'name serialNumber department',
                 populate: { path: 'department', select: 'name code' },
             },
             { path: 'lab', select: 'name labCode department' },
@@ -62,13 +62,22 @@ class LoanService {
             { path: 'approvedBy', select: 'name email' },
         ])
             .sort({ createdAt: -1 });
+        // Filter by department if specified (for Chief Instructor/General Head)
+        if (filters?.department) {
+            loans = loans.filter((loan) => {
+                const labDept = loan.lab?.department?.toString();
+                const inventoryDept = loan.inventoryItem?.department?._id?.toString();
+                return (labDept === filters.department || inventoryDept === filters.department);
+            });
+        }
+        return loans;
     }
     // Get loan by ID
     async getLoanById(id) {
         return loan_model_1.Loan.findOne({ _id: id, isActive: true }).populate([
             {
                 path: 'inventoryItem',
-                select: 'name itemCode category serialNumber department',
+                select: 'name serialNumber department',
                 populate: { path: 'department', select: 'name code' },
             },
             { path: 'lab', select: 'name labCode location department' },
@@ -93,7 +102,7 @@ class LoanService {
         return loan.populate([
             {
                 path: 'inventoryItem',
-                select: 'name itemCode category',
+                select: 'name serialNumber',
             },
             { path: 'lab', select: 'name labCode' },
             { path: 'requestedBy', select: 'name email' },
@@ -112,7 +121,7 @@ class LoanService {
         loan.status = loan_model_1.LoanStatus.REJECTED;
         await loan.save();
         return loan.populate([
-            { path: 'inventoryItem', select: 'name itemCode' },
+            { path: 'inventoryItem', select: 'name serialNumber' },
             { path: 'lab', select: 'name labCode' },
             { path: 'requestedBy', select: 'name email' },
         ]);
@@ -134,7 +143,7 @@ class LoanService {
         loan.returnCondition = returnData.returnCondition;
         await loan.save();
         return loan.populate([
-            { path: 'inventoryItem', select: 'name itemCode category' },
+            { path: 'inventoryItem', select: 'name serialNumber' },
             { path: 'lab', select: 'name labCode' },
             { path: 'requestedBy', select: 'name email' },
             { path: 'approvedBy', select: 'name email' },
@@ -154,7 +163,7 @@ class LoanService {
     async getLoansByLab(labId) {
         return loan_model_1.Loan.find({ lab: labId, isActive: true })
             .populate([
-            { path: 'inventoryItem', select: 'name itemCode category' },
+            { path: 'inventoryItem', select: 'name serialNumber' },
             { path: 'requestedBy', select: 'name email' },
             { path: 'approvedBy', select: 'name email' },
         ])
@@ -164,12 +173,23 @@ class LoanService {
     async getActiveLoansByUser(userId) {
         return loan_model_1.Loan.find({
             requestedBy: userId,
-            status: { $in: [loan_model_1.LoanStatus.ACTIVE, loan_model_1.LoanStatus.OVERDUE] },
+            status: {
+                $in: [
+                    loan_model_1.LoanStatus.PENDING,
+                    loan_model_1.LoanStatus.APPROVED,
+                    loan_model_1.LoanStatus.ACTIVE,
+                    loan_model_1.LoanStatus.OVERDUE,
+                ],
+            },
             isActive: true,
         })
             .populate([
-            { path: 'inventoryItem', select: 'name itemCode category' },
-            { path: 'lab', select: 'name labCode' },
+            { path: 'inventoryItem', select: 'name serialNumber' },
+            {
+                path: 'lab',
+                select: 'name labCode department',
+                populate: { path: 'department', select: 'name code' },
+            },
         ])
             .sort({ expectedReturnDate: 1 });
     }

@@ -28,7 +28,23 @@ export class LabController {
     next: NextFunction
   ): Promise<void> {
     try {
-      const { department, search } = req.query;
+      const user = (req as any).user;
+      let { department, search } = req.query;
+
+      // Chief Instructor, General Head, and Craft Instructor can only see their department's labs
+      if (
+        user &&
+        (user.role === 'chief_instructor' ||
+          user.role === 'general_head' ||
+          user.role === 'craft_instructor')
+      ) {
+        const User = (await import('../user/user.model')).User;
+        const fullUser = await User.findById(user.id).select('department');
+        if (fullUser && fullUser.department) {
+          department = fullUser.department.toString();
+        }
+      }
+
       const labs = await labService.getAllLabs({ department, search });
 
       res.status(200).json({

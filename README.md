@@ -39,14 +39,28 @@ npm run build
 npm start
 ```
 
-## 🔐 Default Super Admin Credentials
+## 🔐 System Initialization
 
-On first run, the system automatically creates:
+Initialize the complete system with one command:
 
-- **Email:** admin@college.com
-- **Password:** admin123
+```powershell
+npm run init:system
+```
 
-⚠️ **Change these credentials immediately after first login!**
+This will automatically create:
+
+- ✅ **Super Admin** (admin@college.com / admin123)
+- ✅ **5 Departments**: CST, EST, MST, General Branch, Register Branch
+- ✅ **9 Labs**: 3 labs for each technical department
+
+**Alternative Commands:**
+
+```powershell
+npm run init              # Only super admin
+npm run init:departments  # Only Register & General branches
+```
+
+⚠️ **Change default credentials immediately after first login!**
 
 ## 📡 API Endpoints
 

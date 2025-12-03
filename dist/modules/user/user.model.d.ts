@@ -29,6 +29,8 @@ export interface IUser extends Document {
     role: UserRole;
     department?: mongoose.Types.ObjectId;
     phone?: string;
+    profileImage?: string;
+    profileImagePublicId?: string;
     jobTitle?: string;
     position?: string;
     departmentWorkArea?: string;

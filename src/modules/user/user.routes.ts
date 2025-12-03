@@ -7,6 +7,7 @@ import {
 } from '../../middlewares/permission.middleware';
 import { Permission } from '../../types/permissions';
 import { UserRole } from './user.model';
+import { upload } from '../../middlewares/upload.middleware';
 
 const router = Router();
 const userController = new UserController();
@@ -38,20 +39,26 @@ router.get(
 
 /**
  * @route   POST /api/users
- * @desc    Create new user
+ * @desc    Create new user (with profile image upload)
  * @access  Private (Requires CREATE_USER permission)
  */
-router.post('/', requirePermission(Permission.CREATE_USER), (req, res, next) =>
-  userController.createUser(req, res, next)
+router.post(
+  '/',
+  requirePermission(Permission.CREATE_USER),
+  upload.single('profileImage') as any,
+  (req, res, next) => userController.createUser(req, res, next)
 );
 
 /**
  * @route   PUT /api/users/:id
- * @desc    Update user
+ * @desc    Update user (with profile image upload)
  * @access  Private (Requires EDIT_USER permission)
  */
-router.put('/:id', requirePermission(Permission.EDIT_USER), (req, res, next) =>
-  userController.updateUser(req, res, next)
+router.put(
+  '/:id',
+  requirePermission(Permission.EDIT_USER),
+  upload.single('profileImage') as any,
+  (req, res, next) => userController.updateUser(req, res, next)
 );
 
 /**

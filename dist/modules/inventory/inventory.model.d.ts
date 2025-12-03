@@ -15,22 +15,15 @@ export declare enum ItemStatus {
 export interface IInventoryItem extends Document {
     _id: mongoose.Types.ObjectId;
     name: string;
-    description?: string;
-    category: string;
-    department: mongoose.Types.ObjectId;
-    itemCode: string;
-    serialNumber?: string;
+    serialNumber: string;
     quantity: number;
     availableQuantity: number;
     condition: ItemCondition;
     status: ItemStatus;
-    purchaseDate?: Date;
-    purchasePrice?: number;
-    location: string;
-    manufacturer?: string;
-    modelName?: string;
-    specifications?: string;
+    department: mongoose.Types.ObjectId;
+    description?: string;
     image?: string;
+    imagePublicId?: string;
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;

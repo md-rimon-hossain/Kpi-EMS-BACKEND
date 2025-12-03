@@ -12,6 +12,7 @@ exports.getRolePermissions = getRolePermissions;
 var UserRole;
 (function (UserRole) {
     UserRole["SUPER_ADMIN"] = "super_admin";
+    UserRole["REGISTRAR_HEAD"] = "registrar_head";
     UserRole["PRINCIPAL"] = "principal";
     UserRole["VICE_PRINCIPAL"] = "vice_principal";
     UserRole["GENERAL_HEAD"] = "general_head";
@@ -82,6 +83,8 @@ var Permission;
  */
 const ROLE_PERMISSIONS = {
     [UserRole.SUPER_ADMIN]: Object.values(Permission), // All permissions
+    // Registrar Head - Full admin access (same as SUPER_ADMIN) for Register branch
+    [UserRole.REGISTRAR_HEAD]: Object.values(Permission),
     [UserRole.PRINCIPAL]: [
         Permission.VIEW_ALL_USERS,
         Permission.CREATE_USER,
@@ -127,19 +130,14 @@ const ROLE_PERMISSIONS = {
         Permission.VIEW_LABS,
         Permission.VIEW_LOANS,
     ],
+    // General Head - Chief Instructor level access for General branch
     [UserRole.GENERAL_HEAD]: [
         Permission.VIEW_ALL_USERS,
-        Permission.CREATE_USER,
-        Permission.EDIT_USER,
-        Permission.DELETE_USER,
         Permission.VIEW_DEPARTMENTS,
-        Permission.CREATE_DEPARTMENT,
-        Permission.EDIT_DEPARTMENT,
-        Permission.DELETE_DEPARTMENT,
         Permission.APPLY_VACATION,
         Permission.VIEW_OWN_VACATIONS,
-        Permission.VIEW_ALL_VACATIONS,
-        Permission.APPROVE_AS_PRINCIPAL,
+        Permission.VIEW_DEPARTMENT_VACATIONS,
+        Permission.APPROVE_AS_CHIEF,
         Permission.REJECT_VACATION,
         Permission.DOWNLOAD_VACATION_PDF,
         Permission.VIEW_OWN_PROFILE,
@@ -147,9 +145,8 @@ const ROLE_PERMISSIONS = {
         Permission.VIEW_OTHERS_PROFILE,
         Permission.CHANGE_PASSWORD,
         Permission.VIEW_DASHBOARD,
-        Permission.VIEW_REPORTS,
         Permission.VIEW_STATISTICS,
-        // Inventory & Lab & Loan Management (Full Access)
+        // Inventory & Lab & Loan Management (Chief Instructor level)
         Permission.VIEW_INVENTORY,
         Permission.CREATE_INVENTORY,
         Permission.EDIT_INVENTORY,
@@ -159,6 +156,7 @@ const ROLE_PERMISSIONS = {
         Permission.EDIT_LAB,
         Permission.DELETE_LAB,
         Permission.VIEW_LOANS,
+        Permission.REQUEST_LOAN,
         Permission.APPROVE_LOAN,
         Permission.RETURN_LOAN,
     ],
@@ -235,8 +233,10 @@ const ROLE_PERMISSIONS = {
         Permission.EDIT_OWN_PROFILE,
         Permission.CHANGE_PASSWORD,
         Permission.VIEW_DASHBOARD,
-        // Loan Management
+        // Inventory, Lab & Loan Management
+        Permission.VIEW_INVENTORY,
         Permission.VIEW_LABS,
+        Permission.VIEW_LOANS,
         Permission.REQUEST_LOAN,
         Permission.VIEW_OWN_LOANS,
     ],

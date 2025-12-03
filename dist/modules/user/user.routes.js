@@ -6,6 +6,7 @@ const auth_middleware_1 = require("../../middlewares/auth.middleware");
 const permission_middleware_1 = require("../../middlewares/permission.middleware");
 const permissions_1 = require("../../types/permissions");
 const user_model_1 = require("./user.model");
+const upload_middleware_1 = require("../../middlewares/upload.middleware");
 const router = (0, express_1.Router)();
 const userController = new user_controller_1.UserController();
 // All routes require authentication
@@ -24,16 +25,16 @@ router.get('/', (0, permission_middleware_1.requirePermission)(permissions_1.Per
 router.get('/:id', (0, permission_middleware_1.requireOwnerOrPermission)(permissions_1.Permission.VIEW_OTHERS_PROFILE), (req, res, next) => userController.getUserById(req, res, next));
 /**
  * @route   POST /api/users
- * @desc    Create new user
+ * @desc    Create new user (with profile image upload)
  * @access  Private (Requires CREATE_USER permission)
  */
-router.post('/', (0, permission_middleware_1.requirePermission)(permissions_1.Permission.CREATE_USER), (req, res, next) => userController.createUser(req, res, next));
+router.post('/', (0, permission_middleware_1.requirePermission)(permissions_1.Permission.CREATE_USER), upload_middleware_1.upload.single('profileImage'), (req, res, next) => userController.createUser(req, res, next));
 /**
  * @route   PUT /api/users/:id
- * @desc    Update user
+ * @desc    Update user (with profile image upload)
  * @access  Private (Requires EDIT_USER permission)
  */
-router.put('/:id', (0, permission_middleware_1.requirePermission)(permissions_1.Permission.EDIT_USER), (req, res, next) => userController.updateUser(req, res, next));
+router.put('/:id', (0, permission_middleware_1.requirePermission)(permissions_1.Permission.EDIT_USER), upload_middleware_1.upload.single('profileImage'), (req, res, next) => userController.updateUser(req, res, next));
 /**
  * @route   DELETE /api/users/:id
  * @desc    Delete user
