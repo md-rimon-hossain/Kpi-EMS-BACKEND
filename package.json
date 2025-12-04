@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "init": "ts-node src/scripts/initSuperAdmin.ts",
     "init:departments": "ts-node src/scripts/initSpecialDepartments.ts",
-    "init:system": "ts-node src/scripts/initSystem.ts"
+    "init:system": "ts-node src/scripts/initSystem.ts",
+    "migrate:labs": "ts-node src/scripts/migrateLabStructure.ts"
   },
   "keywords": [
     "express",
@@ -20,6 +21,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@google/genai": "^1.31.0",
     "@types/pdfkit": "^0.17.3",
     "bcrypt": "^5.1.1",
     "cloudinary": "^2.8.0",

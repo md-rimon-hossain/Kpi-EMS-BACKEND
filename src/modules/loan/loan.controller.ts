@@ -25,6 +25,36 @@ export class LoanController {
         );
       }
 
+      // Validate required fields
+      if (!req.body.sourceLab) {
+        throw new AppError(
+          'Source lab (lab that has the item) is required',
+          400
+        );
+      }
+      if (!req.body.destinationLab) {
+        throw new AppError(
+          'Destination lab (lab that needs the item) is required',
+          400
+        );
+      }
+
+      // Verify the inventory item belongs to the source lab
+      const InventoryItem = (await import('../inventory/inventory.model'))
+        .InventoryItem;
+      const item = await InventoryItem.findById(req.body.inventoryItem).select(
+        'lab'
+      );
+      if (!item) {
+        throw new AppError('Inventory item not found', 404);
+      }
+      if (item.lab.toString() !== req.body.sourceLab) {
+        throw new AppError(
+          'Selected item does not belong to the source lab',
+          400
+        );
+      }
+
       const loan = await loanService.createLoan({
         ...req.body,
         requestedBy: req.user!.id,
@@ -48,7 +78,8 @@ export class LoanController {
   ): Promise<void> {
     try {
       const user = (req as any).user;
-      let { lab, status, requestedBy, inventoryItem } = req.query;
+      let { sourceLab, destinationLab, status, requestedBy, inventoryItem } =
+        req.query;
       let departmentFilter: string | undefined;
 
       // Chief Instructor, General Head, and Craft Instructor can only see their department's loans
@@ -66,7 +97,8 @@ export class LoanController {
       }
 
       const loans = await loanService.getAllLoans({
-        lab,
+        sourceLab,
+        destinationLab,
         status,
         requestedBy,
         inventoryItem,

@@ -46,3 +46,11 @@ export const config = {
     apiSecret: process.env.CLOUDINARY_API_SECRET || '',
   },
 };
+
+// Export specific values for easy access
+export const MONGODB_URI = config.mongodb.uri;
+export const PORT = config.port;
+export const JWT_ACCESS_SECRET = config.jwt.accessSecret;
+export const JWT_REFRESH_SECRET = config.jwt.refreshSecret;
+export const FRONTEND_URL = config.frontend.url;
+export const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';

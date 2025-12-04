@@ -15,6 +15,7 @@ import vacationRoutes from './modules/vacation/vacation.routes';
 import inventoryRoutes from './modules/inventory/inventory.routes';
 import labRoutes from './modules/lab/lab.routes';
 import loanRoutes from './modules/loan/loan.routes';
+import chatbotRoutes from './modules/chatbot/chatbot.routes';
 
 const app: Application = express();
 
@@ -52,6 +53,7 @@ app.use('/api/vacations', vacationRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/labs', labRoutes);
 app.use('/api/loans', loanRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 // 404 handler
 app.use(notFound);

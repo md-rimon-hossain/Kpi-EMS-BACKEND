@@ -24,6 +24,7 @@ export interface IInventoryItem extends Document {
   condition: ItemCondition;
   status: ItemStatus;
   department: mongoose.Types.ObjectId;
+  lab: mongoose.Types.ObjectId; // Lab where item is located
   description?: string;
   image?: string; // Cloudinary URL
   imagePublicId?: string; // Cloudinary public ID for deletion
@@ -71,6 +72,11 @@ const inventoryItemSchema = new Schema<IInventoryItem>(
       type: Schema.Types.ObjectId,
       ref: 'Department',
       required: [true, 'Department is required'],
+    },
+    lab: {
+      type: Schema.Types.ObjectId,
+      ref: 'Lab',
+      required: [true, 'Lab is required'],
     },
     description: {
       type: String,

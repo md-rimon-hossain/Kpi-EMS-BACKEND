@@ -35,8 +35,21 @@ export class LoanService {
     });
 
     return loan.populate([
-      { path: 'inventoryItem', select: 'name serialNumber' },
-      { path: 'lab', select: 'name labCode' },
+      {
+        path: 'inventoryItem',
+        select: 'name serialNumber lab',
+        populate: { path: 'lab', select: 'name labCode' },
+      },
+      {
+        path: 'sourceLab',
+        select: 'name labCode department',
+        populate: { path: 'department', select: 'name code' },
+      },
+      {
+        path: 'destinationLab',
+        select: 'name labCode department',
+        populate: { path: 'department', select: 'name code' },
+      },
       { path: 'requestedBy', select: 'name email role' },
     ]);
   }
@@ -45,8 +58,11 @@ export class LoanService {
   async getAllLoans(filters?: any): Promise<ILoan[]> {
     const query: any = { isActive: true };
 
-    if (filters?.lab) {
-      query.lab = filters.lab;
+    if (filters?.sourceLab) {
+      query.sourceLab = filters.sourceLab;
+    }
+    if (filters?.destinationLab) {
+      query.destinationLab = filters.destinationLab;
     }
     if (filters?.status) {
       query.status = filters.status;
@@ -62,10 +78,22 @@ export class LoanService {
       .populate([
         {
           path: 'inventoryItem',
-          select: 'name serialNumber department',
+          select: 'name serialNumber lab department',
+          populate: [
+            { path: 'lab', select: 'name labCode' },
+            { path: 'department', select: 'name code' },
+          ],
+        },
+        {
+          path: 'sourceLab',
+          select: 'name labCode department',
           populate: { path: 'department', select: 'name code' },
         },
-        { path: 'lab', select: 'name labCode department' },
+        {
+          path: 'destinationLab',
+          select: 'name labCode department',
+          populate: { path: 'department', select: 'name code' },
+        },
         { path: 'requestedBy', select: 'name email role' },
         { path: 'approvedBy', select: 'name email' },
       ])
@@ -74,10 +102,15 @@ export class LoanService {
     // Filter by department if specified (for Chief Instructor/General Head)
     if (filters?.department) {
       loans = loans.filter((loan: any) => {
-        const labDept = loan.lab?.department?.toString();
-        const inventoryDept = loan.inventoryItem?.department?._id?.toString();
+        const sourceLabDept =
+          loan.sourceLab?.department?._id?.toString() ||
+          loan.sourceLab?.department?.toString();
+        const destLabDept =
+          loan.destinationLab?.department?._id?.toString() ||
+          loan.destinationLab?.department?.toString();
         return (
-          labDept === filters.department || inventoryDept === filters.department
+          sourceLabDept === filters.department ||
+          destLabDept === filters.department
         );
       });
     }
@@ -90,10 +123,22 @@ export class LoanService {
     return Loan.findOne({ _id: id, isActive: true }).populate([
       {
         path: 'inventoryItem',
-        select: 'name serialNumber department',
+        select: 'name serialNumber lab department',
+        populate: [
+          { path: 'lab', select: 'name labCode' },
+          { path: 'department', select: 'name code' },
+        ],
+      },
+      {
+        path: 'sourceLab',
+        select: 'name labCode location department',
         populate: { path: 'department', select: 'name code' },
       },
-      { path: 'lab', select: 'name labCode location department' },
+      {
+        path: 'destinationLab',
+        select: 'name labCode location department',
+        populate: { path: 'department', select: 'name code' },
+      },
       { path: 'requestedBy', select: 'name email role phone' },
       { path: 'approvedBy', select: 'name email role' },
     ]);

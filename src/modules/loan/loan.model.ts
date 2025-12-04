@@ -13,7 +13,8 @@ export interface ILoan extends Document {
   _id: mongoose.Types.ObjectId;
   loanCode: string;
   inventoryItem: mongoose.Types.ObjectId;
-  lab: mongoose.Types.ObjectId;
+  sourceLab: mongoose.Types.ObjectId; // Lab lending the item
+  destinationLab: mongoose.Types.ObjectId; // Lab borrowing the item
   requestedBy: mongoose.Types.ObjectId;
   approvedBy?: mongoose.Types.ObjectId;
   quantity: number;
@@ -43,10 +44,15 @@ const loanSchema = new Schema<ILoan>(
       ref: 'InventoryItem',
       required: [true, 'Inventory item is required'],
     },
-    lab: {
+    sourceLab: {
       type: Schema.Types.ObjectId,
       ref: 'Lab',
-      required: [true, 'Lab is required'],
+      required: [true, 'Source lab is required'],
+    },
+    destinationLab: {
+      type: Schema.Types.ObjectId,
+      ref: 'Lab',
+      required: [true, 'Destination lab is required'],
     },
     requestedBy: {
       type: Schema.Types.ObjectId,

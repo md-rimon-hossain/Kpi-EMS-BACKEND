@@ -26,12 +26,16 @@ export class InventoryService {
       condition: itemData.condition,
       status: itemData.status || 'available',
       department: itemData.department,
+      lab: itemData.lab,
       description: itemData.description,
       image: imageUrl,
       imagePublicId: imagePublicId,
     });
 
-    return item.populate('department', 'name code');
+    return item.populate([
+      { path: 'department', select: 'name code' },
+      { path: 'lab', select: 'name labCode' },
+    ]);
   }
 
   // Get all items
@@ -40,6 +44,9 @@ export class InventoryService {
 
     if (filters?.department) {
       query.department = filters.department;
+    }
+    if (filters?.lab) {
+      query.lab = filters.lab;
     }
     if (filters?.status) {
       query.status = filters.status;
@@ -57,15 +64,15 @@ export class InventoryService {
 
     return InventoryItem.find(query)
       .populate('department', 'name code')
+      .populate('lab', 'name labCode')
       .sort({ createdAt: -1 });
   }
 
   // Get item by ID
   async getItemById(id: string): Promise<IInventoryItem | null> {
-    return InventoryItem.findOne({ _id: id, isActive: true }).populate(
-      'department',
-      'name code'
-    );
+    return InventoryItem.findOne({ _id: id, isActive: true })
+      .populate('department', 'name code')
+      .populate('lab', 'name labCode');
   }
 
   // Update item

@@ -20,9 +20,15 @@ export class InventoryController {
         condition: req.body.condition,
         status: req.body.status || 'available',
         description: req.body.description,
+        lab: req.body.lab, // Lab is required
       };
 
-      // Role-based department selection
+      // Validate lab is provided
+      if (!itemData.lab) {
+        throw new AppError('Lab is required', 400);
+      }
+
+      // Role-based department and lab selection
       // Chief Instructor, General Head, and Craft Instructor can only create for their department
       if (
         user.role === 'chief_instructor' ||
@@ -40,12 +46,32 @@ export class InventoryController {
         }
 
         itemData.department = fullUser.department.toString();
+
+        // Verify the selected lab belongs to user's department
+        const Lab = (await import('../lab/lab.model')).Lab;
+        const lab = await Lab.findById(itemData.lab).select('department');
+        if (!lab || lab.department.toString() !== itemData.department) {
+          throw new AppError(
+            'You can only add inventory to labs in your department',
+            403
+          );
+        }
       } else {
         // Admin, Registrar Head, and others can choose any department
         itemData.department = req.body.department;
 
         if (!itemData.department) {
           throw new AppError('Department is required', 400);
+        }
+
+        // Verify the selected lab belongs to the selected department
+        const Lab = (await import('../lab/lab.model')).Lab;
+        const lab = await Lab.findById(itemData.lab).select('department');
+        if (!lab || lab.department.toString() !== itemData.department) {
+          throw new AppError(
+            'Selected lab does not belong to the selected department',
+            400
+          );
         }
       }
 
