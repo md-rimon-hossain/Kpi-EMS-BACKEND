@@ -1,6 +1,6 @@
 import app from './app';
 import { config } from './config/env';
-import { connectDB } from './config/db';
+import connectDB from './config/db';
 import { initSuperAdmin } from './scripts/initSuperAdmin';
 
 const startServer = async (): Promise<void> => {

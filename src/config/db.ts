@@ -1,34 +1,17 @@
 import mongoose from 'mongoose';
 import { config } from './env';
 
-// Optimized connection options for serverless environments (Vercel)
-const connectionOptions = {
-  maxPoolSize: 10, // Maintain up to 10 socket connections
-  serverSelectionTimeoutMS: 5000, // Keep trying to send operations for 5 seconds
-  socketTimeoutMS: 45000, // Close sockets after 45 seconds of inactivity
-  bufferCommands: false, // Disable mongoose buffering
-  retryWrites: true,
-  retryReads: true,
-};
-
-export const connectDB = async (): Promise<void> => {
+const connectDB = async () => {
   try {
-    // Check if already connected
-    if (mongoose.connection.readyState === 1) {
-      console.log('✅ MongoDB already connected');
-      return;
-    }
-
-    const conn = await mongoose.connect(config.mongodb.uri, connectionOptions);
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-  } catch (error: any) {
-    console.error(`❌ MongoDB Connection Error: ${error.message}`);
-    // In serverless, don't exit process - let it retry
-    if (config.env !== 'production') {
-      process.exit(1);
-    }
+    await mongoose.connect(config.mongodb.uri);
+    console.log('✅ Database connected successfully');
+  } catch (error) {
+    console.error('❌ Database connection failed:', error);
+    process.exit(1);
   }
 };
+
+export default connectDB;
 
 mongoose.connection.on('connected', () => {
   console.log('📡 Mongoose connected to DB');

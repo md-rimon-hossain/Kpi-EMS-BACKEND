@@ -10,7 +10,7 @@
  * Run with: npm run migrate:labs
  */
 
-import { connectDB } from '../config/db';
+import connectDB from '../config/db';
 import { InventoryItem } from '../modules/inventory/inventory.model';
 import { Loan } from '../modules/loan/loan.model';
 import { Lab } from '../modules/lab/lab.model';
