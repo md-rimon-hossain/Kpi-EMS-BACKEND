@@ -57,6 +57,11 @@ const inventoryItemSchema = new mongoose_1.Schema({
         unique: true,
         // Not required here - will be auto-generated in pre-save hook
     },
+    itemName: {
+        type: String,
+        required: [true, 'Item name is required'],
+        trim: true,
+    },
     serialNumber: {
         type: String,
         unique: true,
@@ -88,6 +93,11 @@ const inventoryItemSchema = new mongoose_1.Schema({
         type: mongoose_1.Schema.Types.ObjectId,
         ref: 'Department',
         required: [true, 'Department is required'],
+    },
+    lab: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: 'Lab',
+        required: [true, 'Lab is required'],
     },
     description: {
         type: String,

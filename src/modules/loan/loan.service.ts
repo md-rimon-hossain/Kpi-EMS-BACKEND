@@ -1,5 +1,7 @@
 import { Loan, ILoan, LoanStatus } from './loan.model';
 import { inventoryService } from '../inventory/inventory.service';
+import { Lab } from '../lab/lab.model';
+import { User, UserRole } from '../user/user.model';
 import mongoose from 'mongoose';
 
 export class LoanService {
@@ -26,13 +28,47 @@ export class LoanService {
       );
     }
 
+    // Get the requesting user
+    const requestingUser = await User.findById(loanData.requestedBy);
+    if (!requestingUser) {
+      throw new Error('Requesting user not found');
+    }
+
+    // Check if user is lab incharge of the source lab
+    const sourceLab = await Lab.findById(loanData.sourceLab);
+    const isLabIncharge =
+      sourceLab?.labIncharge?.toString() === loanData.requestedBy?.toString();
+
+    // Check if user is Chief Instructor or General Head
+    const isChiefOrGeneral =
+      requestingUser.role === UserRole.CHIEF_INSTRUCTOR ||
+      requestingUser.role === UserRole.GENERAL_HEAD;
+
+    // Auto-approve if user is lab incharge or chief instructor/general head
+    const shouldAutoApprove = isLabIncharge || isChiefOrGeneral;
+
     const loanCode = await this.generateLoanCode();
 
-    const loan = await Loan.create({
+    const loanPayload: any = {
       ...loanData,
       loanCode,
-      status: LoanStatus.PENDING,
-    });
+      status: shouldAutoApprove ? LoanStatus.ACTIVE : LoanStatus.PENDING,
+    };
+
+    // If auto-approved, set approvedBy to the requester
+    if (shouldAutoApprove) {
+      loanPayload.approvedBy = loanData.requestedBy;
+    }
+
+    const loan = await Loan.create(loanPayload);
+
+    // If auto-approved, update inventory quantities immediately
+    if (shouldAutoApprove) {
+      await inventoryService.updateAvailableQuantity(
+        loanData.inventoryItem as unknown as string,
+        -(loanData.quantity || 0)
+      );
+    }
 
     return loan.populate([
       {
@@ -211,8 +247,20 @@ export class LoanService {
       throw new Error('Loan not found');
     }
 
-    if (loan.status !== LoanStatus.ACTIVE) {
-      throw new Error('Only active loans can be returned');
+    console.log('=== RETURN LOAN DEBUG ===');
+    console.log('Loan Status:', loan.status);
+    console.log('LoanStatus.APPROVED:', LoanStatus.APPROVED);
+    console.log('LoanStatus.ACTIVE:', LoanStatus.ACTIVE);
+    console.log('LoanStatus.OVERDUE:', LoanStatus.OVERDUE);
+
+    if (
+      loan.status !== LoanStatus.APPROVED &&
+      loan.status !== LoanStatus.ACTIVE &&
+      loan.status !== LoanStatus.OVERDUE
+    ) {
+      throw new Error(
+        `Cannot return loan with status "${loan.status}". Only approved, active, or overdue loans can be returned`
+      );
     }
 
     // Update inventory available quantity
@@ -228,8 +276,9 @@ export class LoanService {
     await loan.save();
 
     return loan.populate([
-      { path: 'inventoryItem', select: 'name serialNumber' },
-      { path: 'lab', select: 'name labCode' },
+      { path: 'inventoryItem', select: 'name itemName serialNumber' },
+      { path: 'sourceLab', select: 'name labCode' },
+      { path: 'destinationLab', select: 'name labCode' },
       { path: 'requestedBy', select: 'name email' },
       { path: 'approvedBy', select: 'name email' },
     ]);
@@ -283,6 +332,30 @@ export class LoanService {
         },
       ])
       .sort({ expectedReturnDate: 1 });
+  }
+
+  // Get all loans by user (including returned/rejected)
+  async getAllLoansByUser(userId: string): Promise<ILoan[]> {
+    return Loan.find({
+      requestedBy: userId,
+      isActive: true,
+    })
+      .populate([
+        { path: 'inventoryItem', select: 'name serialNumber' },
+        {
+          path: 'sourceLab',
+          select: 'name labCode department',
+          populate: { path: 'department', select: 'name code' },
+        },
+        {
+          path: 'destinationLab',
+          select: 'name labCode department',
+          populate: { path: 'department', select: 'name code' },
+        },
+        { path: 'requestedBy', select: 'name email' },
+        { path: 'approvedBy', select: 'name email' },
+      ])
+      .sort({ createdAt: -1 });
   }
 
   // Get loan statistics

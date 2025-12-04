@@ -9,6 +9,7 @@ export declare class LoanController {
     returnLoan(req: Request, res: Response, next: NextFunction): Promise<void>;
     getLoansByLab(req: Request, res: Response, next: NextFunction): Promise<void>;
     getMyActiveLoans(req: AuthRequest, res: Response, next: NextFunction): Promise<void>;
+    getMyLoanHistory(req: AuthRequest, res: Response, next: NextFunction): Promise<void>;
     getStatistics(req: Request, res: Response, next: NextFunction): Promise<void>;
 }
 export declare const loanController: LoanController;

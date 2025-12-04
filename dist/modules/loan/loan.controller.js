@@ -47,6 +47,23 @@ class LoanController {
                 user.role !== 'craft_instructor') {
                 throw new errorHandler_1.AppError('Only Chief Instructors and Craft Instructors can request inventory loans', 403);
             }
+            // Validate required fields
+            if (!req.body.sourceLab) {
+                throw new errorHandler_1.AppError('Source lab (lab that has the item) is required', 400);
+            }
+            if (!req.body.destinationLab) {
+                throw new errorHandler_1.AppError('Destination lab (lab that needs the item) is required', 400);
+            }
+            // Verify the inventory item belongs to the source lab
+            const InventoryItem = (await Promise.resolve().then(() => __importStar(require('../inventory/inventory.model'))))
+                .InventoryItem;
+            const item = await InventoryItem.findById(req.body.inventoryItem).select('lab');
+            if (!item) {
+                throw new errorHandler_1.AppError('Inventory item not found', 404);
+            }
+            if (item.lab.toString() !== req.body.sourceLab) {
+                throw new errorHandler_1.AppError('Selected item does not belong to the source lab', 400);
+            }
             const loan = await loan_service_1.loanService.createLoan({
                 ...req.body,
                 requestedBy: req.user.id,
@@ -65,7 +82,7 @@ class LoanController {
     async getAllLoans(req, res, next) {
         try {
             const user = req.user;
-            let { lab, status, requestedBy, inventoryItem } = req.query;
+            let { sourceLab, destinationLab, status, requestedBy, inventoryItem } = req.query;
             let departmentFilter;
             // Chief Instructor, General Head, and Craft Instructor can only see their department's loans
             if (user &&
@@ -79,7 +96,8 @@ class LoanController {
                 }
             }
             const loans = await loan_service_1.loanService.getAllLoans({
-                lab,
+                sourceLab,
+                destinationLab,
                 status,
                 requestedBy,
                 inventoryItem,
@@ -173,6 +191,19 @@ class LoanController {
     async getMyActiveLoans(req, res, next) {
         try {
             const loans = await loan_service_1.loanService.getActiveLoansByUser(req.user.id);
+            res.status(200).json({
+                success: true,
+                data: { loans, total: loans.length },
+            });
+        }
+        catch (error) {
+            next(error);
+        }
+    }
+    // Get my loan history (all loans)
+    async getMyLoanHistory(req, res, next) {
+        try {
+            const loans = await loan_service_1.loanService.getAllLoansByUser(req.user.id);
             res.status(200).json({
                 success: true,
                 data: { loans, total: loans.length },

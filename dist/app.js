@@ -19,6 +19,7 @@ const vacation_routes_1 = __importDefault(require("./modules/vacation/vacation.r
 const inventory_routes_1 = __importDefault(require("./modules/inventory/inventory.routes"));
 const lab_routes_1 = __importDefault(require("./modules/lab/lab.routes"));
 const loan_routes_1 = __importDefault(require("./modules/loan/loan.routes"));
+const chatbot_routes_1 = __importDefault(require("./modules/chatbot/chatbot.routes"));
 const app = (0, express_1.default)();
 // Security middleware
 app.use((0, helmet_1.default)());
@@ -48,6 +49,7 @@ app.use('/api/vacations', vacation_routes_1.default);
 app.use('/api/inventory', inventory_routes_1.default);
 app.use('/api/labs', lab_routes_1.default);
 app.use('/api/loans', loan_routes_1.default);
+app.use('/api/chatbot', chatbot_routes_1.default);
 // 404 handler
 app.use(errorHandler_1.notFound);
 // Error handler

@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 
 export enum UserRole {
   SUPER_ADMIN = 'super_admin',
+  REGISTRAR_HEAD = 'registrar_head',
   PRINCIPAL = 'principal',
   VICE_PRINCIPAL = 'vice_principal',
   GENERAL_HEAD = 'general_head',

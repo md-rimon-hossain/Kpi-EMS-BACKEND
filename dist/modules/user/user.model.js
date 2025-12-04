@@ -42,6 +42,7 @@ const bcrypt_1 = __importDefault(require("bcrypt"));
 var UserRole;
 (function (UserRole) {
     UserRole["SUPER_ADMIN"] = "super_admin";
+    UserRole["REGISTRAR_HEAD"] = "registrar_head";
     UserRole["PRINCIPAL"] = "principal";
     UserRole["VICE_PRINCIPAL"] = "vice_principal";
     UserRole["GENERAL_HEAD"] = "general_head";

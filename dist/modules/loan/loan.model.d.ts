@@ -11,7 +11,8 @@ export interface ILoan extends Document {
     _id: mongoose.Types.ObjectId;
     loanCode: string;
     inventoryItem: mongoose.Types.ObjectId;
-    lab: mongoose.Types.ObjectId;
+    sourceLab: mongoose.Types.ObjectId;
+    destinationLab: mongoose.Types.ObjectId;
     requestedBy: mongoose.Types.ObjectId;
     approvedBy?: mongoose.Types.ObjectId;
     quantity: number;

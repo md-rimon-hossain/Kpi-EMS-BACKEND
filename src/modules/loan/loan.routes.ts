@@ -30,6 +30,13 @@ router.get(
   loanController.getMyActiveLoans.bind(loanController)
 );
 
+// Get my loan history (all loans)
+router.get(
+  '/my-history',
+  requirePermission(Permission.VIEW_OWN_LOANS),
+  loanController.getMyLoanHistory.bind(loanController)
+);
+
 // Get statistics
 router.get(
   '/statistics',

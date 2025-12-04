@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.config = void 0;
+exports.GEMINI_API_KEY = exports.FRONTEND_URL = exports.JWT_REFRESH_SECRET = exports.JWT_ACCESS_SECRET = exports.PORT = exports.MONGODB_URI = exports.config = void 0;
 const dotenv_1 = __importDefault(require("dotenv"));
 dotenv_1.default.config();
 exports.config = {
@@ -40,4 +40,11 @@ exports.config = {
         apiSecret: process.env.CLOUDINARY_API_SECRET || '',
     },
 };
+// Export specific values for easy access
+exports.MONGODB_URI = exports.config.mongodb.uri;
+exports.PORT = exports.config.port;
+exports.JWT_ACCESS_SECRET = exports.config.jwt.accessSecret;
+exports.JWT_REFRESH_SECRET = exports.config.jwt.refreshSecret;
+exports.FRONTEND_URL = exports.config.frontend.url;
+exports.GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 //# sourceMappingURL=env.js.map

@@ -15,11 +15,12 @@ class AuthService {
         if (existingUser) {
             throw new errorHandler_1.AppError('Email already registered', 400);
         }
-        // Super admins are pre-verified, don't need email verification
-        const isSuperAdmin = data.role === user_model_1.UserRole.SUPER_ADMIN;
+        // Super admins and Registrar Heads are pre-verified, don't need email verification
+        const isSuperAdmin = data.role === user_model_1.UserRole.SUPER_ADMIN ||
+            data.role === user_model_1.UserRole.REGISTRAR_HEAD;
         const newUser = await user_model_1.User.create({
             ...data,
-            isEmailVerified: isSuperAdmin, // Super admin is pre-verified
+            isEmailVerified: isSuperAdmin, // Super admin and Registrar Head are pre-verified
         });
         // Populate department before returning
         const user = await user_model_1.User.findById(newUser._id).populate('department', 'name code');

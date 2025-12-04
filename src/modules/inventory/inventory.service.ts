@@ -21,6 +21,7 @@ export class InventoryService {
     }
 
     const item = await InventoryItem.create({
+      itemName: itemData.itemName,
       quantity: itemData.quantity,
       availableQuantity: itemData.quantity, // Initially same as quantity
       condition: itemData.condition,
@@ -56,6 +57,7 @@ export class InventoryService {
     }
     if (filters?.search) {
       query.$or = [
+        { itemName: { $regex: filters.search, $options: 'i' } },
         { name: { $regex: filters.search, $options: 'i' } },
         { serialNumber: { $regex: filters.search, $options: 'i' } },
         { description: { $regex: filters.search, $options: 'i' } },
@@ -107,7 +109,9 @@ export class InventoryService {
       { _id: id, isActive: true },
       updateData,
       { new: true, runValidators: true }
-    ).populate('department', 'name code');
+    )
+      .populate('department', 'name code')
+      .populate('lab', 'name labCode');
   }
 
   // Delete item (soft delete)

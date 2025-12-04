@@ -14,6 +14,7 @@ export declare class LoanService {
     checkOverdueLoans(): Promise<void>;
     getLoansByLab(labId: string): Promise<ILoan[]>;
     getActiveLoansByUser(userId: string): Promise<ILoan[]>;
+    getAllLoansByUser(userId: string): Promise<ILoan[]>;
     getStatistics(labId?: string): Promise<any>;
 }
 export declare const loanService: LoanService;

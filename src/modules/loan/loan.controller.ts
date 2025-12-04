@@ -233,6 +233,24 @@ export class LoanController {
     }
   }
 
+  // Get my loan history (all loans)
+  async getMyLoanHistory(
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const loans = await loanService.getAllLoansByUser(req.user!.id);
+
+      res.status(200).json({
+        success: true,
+        data: { loans, total: loans.length },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // Get statistics
   async getStatistics(
     req: Request,

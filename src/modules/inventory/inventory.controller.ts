@@ -16,6 +16,7 @@ export class InventoryController {
 
       // Parse FormData fields (they come as strings)
       const itemData: any = {
+        itemName: req.body.itemName,
         quantity: parseInt(req.body.quantity, 10),
         condition: req.body.condition,
         status: req.body.status || 'available',
@@ -95,7 +96,7 @@ export class InventoryController {
   ): Promise<void> {
     try {
       const user = (req as any).user;
-      let { department, category, status, search } = req.query;
+      let { department, lab, category, condition, status, search } = req.query;
 
       // Chief Instructor, General Head, and Craft Instructor can only see their department's inventory
       if (
@@ -122,7 +123,9 @@ export class InventoryController {
 
       const items = await inventoryService.getAllItems({
         department,
+        lab,
         category,
+        condition,
         status,
         search,
       });
@@ -175,6 +178,7 @@ export class InventoryController {
 
       // Parse FormData fields (they come as strings)
       const updateData: any = {};
+      if (req.body.itemName) updateData.itemName = req.body.itemName;
       if (req.body.quantity)
         updateData.quantity = parseInt(req.body.quantity, 10);
       if (req.body.condition) updateData.condition = req.body.condition;

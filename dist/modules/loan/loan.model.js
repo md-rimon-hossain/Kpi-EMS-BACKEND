@@ -56,10 +56,15 @@ const loanSchema = new mongoose_1.Schema({
         ref: 'InventoryItem',
         required: [true, 'Inventory item is required'],
     },
-    lab: {
+    sourceLab: {
         type: mongoose_1.Schema.Types.ObjectId,
         ref: 'Lab',
-        required: [true, 'Lab is required'],
+        required: [true, 'Source lab is required'],
+    },
+    destinationLab: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: 'Lab',
+        required: [true, 'Destination lab is required'],
     },
     requestedBy: {
         type: mongoose_1.Schema.Types.ObjectId,

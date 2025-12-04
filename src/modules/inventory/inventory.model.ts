@@ -18,6 +18,7 @@ export enum ItemStatus {
 export interface IInventoryItem extends Document {
   _id: mongoose.Types.ObjectId;
   name: string; // Auto-generated
+  itemName: string; // Meaningful name provided by user
   serialNumber: string; // Auto-generated
   quantity: number;
   availableQuantity: number;
@@ -40,6 +41,11 @@ const inventoryItemSchema = new Schema<IInventoryItem>(
       trim: true,
       unique: true,
       // Not required here - will be auto-generated in pre-save hook
+    },
+    itemName: {
+      type: String,
+      required: [true, 'Item name is required'],
+      trim: true,
     },
     serialNumber: {
       type: String,

@@ -33,10 +33,12 @@ export class UserService {
       throw new AppError('Email already exists', 400);
     }
 
-    // Super admins don't need email verification
-    const isSuperAdmin = data.role === UserRole.SUPER_ADMIN;
+    // Super admins and Registrar Heads don't need email verification
+    const isSuperAdmin =
+      data.role === UserRole.SUPER_ADMIN ||
+      data.role === UserRole.REGISTRAR_HEAD;
 
-    // Validate Gmail address (skip for super admin)
+    // Validate Gmail address (skip for super admin and registrar head)
     if (!isSuperAdmin && !data.email.endsWith('@gmail.com')) {
       throw new AppError(
         'Only Gmail addresses are allowed for registration',

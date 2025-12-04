@@ -14,6 +14,8 @@ router.post('/', (0, permission_middleware_1.requirePermission)(permissions_1.Pe
 router.get('/', (0, permission_middleware_1.requirePermission)(permissions_1.Permission.VIEW_LOANS), loan_controller_1.loanController.getAllLoans.bind(loan_controller_1.loanController));
 // Get my active loans
 router.get('/my-active', (0, permission_middleware_1.requirePermission)(permissions_1.Permission.VIEW_OWN_LOANS), loan_controller_1.loanController.getMyActiveLoans.bind(loan_controller_1.loanController));
+// Get my loan history (all loans)
+router.get('/my-history', (0, permission_middleware_1.requirePermission)(permissions_1.Permission.VIEW_OWN_LOANS), loan_controller_1.loanController.getMyLoanHistory.bind(loan_controller_1.loanController));
 // Get statistics
 router.get('/statistics', (0, permission_middleware_1.requirePermission)(permissions_1.Permission.VIEW_LOANS), loan_controller_1.loanController.getStatistics.bind(loan_controller_1.loanController));
 // Get loans by lab

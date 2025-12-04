@@ -15,22 +15,30 @@ class InventoryService {
             imagePublicId = uploadResult.publicId;
         }
         const item = await inventory_model_1.InventoryItem.create({
+            itemName: itemData.itemName,
             quantity: itemData.quantity,
             availableQuantity: itemData.quantity, // Initially same as quantity
             condition: itemData.condition,
             status: itemData.status || 'available',
             department: itemData.department,
+            lab: itemData.lab,
             description: itemData.description,
             image: imageUrl,
             imagePublicId: imagePublicId,
         });
-        return item.populate('department', 'name code');
+        return item.populate([
+            { path: 'department', select: 'name code' },
+            { path: 'lab', select: 'name labCode' },
+        ]);
     }
     // Get all items
     async getAllItems(filters) {
         const query = { isActive: true };
         if (filters?.department) {
             query.department = filters.department;
+        }
+        if (filters?.lab) {
+            query.lab = filters.lab;
         }
         if (filters?.status) {
             query.status = filters.status;
@@ -40,6 +48,7 @@ class InventoryService {
         }
         if (filters?.search) {
             query.$or = [
+                { itemName: { $regex: filters.search, $options: 'i' } },
                 { name: { $regex: filters.search, $options: 'i' } },
                 { serialNumber: { $regex: filters.search, $options: 'i' } },
                 { description: { $regex: filters.search, $options: 'i' } },
@@ -47,11 +56,14 @@ class InventoryService {
         }
         return inventory_model_1.InventoryItem.find(query)
             .populate('department', 'name code')
+            .populate('lab', 'name labCode')
             .sort({ createdAt: -1 });
     }
     // Get item by ID
     async getItemById(id) {
-        return inventory_model_1.InventoryItem.findOne({ _id: id, isActive: true }).populate('department', 'name code');
+        return inventory_model_1.InventoryItem.findOne({ _id: id, isActive: true })
+            .populate('department', 'name code')
+            .populate('lab', 'name labCode');
     }
     // Update item
     async updateItem(id, updateData, imageBuffer) {
@@ -72,7 +84,9 @@ class InventoryService {
             updateData.image = uploadResult.url;
             updateData.imagePublicId = uploadResult.publicId;
         }
-        return inventory_model_1.InventoryItem.findOneAndUpdate({ _id: id, isActive: true }, updateData, { new: true, runValidators: true }).populate('department', 'name code');
+        return inventory_model_1.InventoryItem.findOneAndUpdate({ _id: id, isActive: true }, updateData, { new: true, runValidators: true })
+            .populate('department', 'name code')
+            .populate('lab', 'name labCode');
     }
     // Delete item (soft delete)
     async deleteItem(id) {
