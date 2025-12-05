@@ -15,7 +15,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runMigration = runMigration;
-const db_1 = require("../config/db");
+const db_1 = __importDefault(require("../config/db"));
 const inventory_model_1 = require("../modules/inventory/inventory.model");
 const loan_model_1 = require("../modules/loan/loan.model");
 const lab_model_1 = require("../modules/lab/lab.model");
@@ -140,7 +140,7 @@ async function runMigration() {
     console.log('⚠️  Make sure you have a backup before proceeding.\n');
     try {
         // Connect to database
-        await (0, db_1.connectDB)();
+        await (0, db_1.default)();
         console.log('✅ Connected to database');
         // Run migrations
         const inventoryStats = await migrateInventoryItems();
