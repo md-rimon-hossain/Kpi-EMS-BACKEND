@@ -206,7 +206,8 @@ export class LoanService {
         path: 'inventoryItem',
         select: 'name serialNumber',
       },
-      { path: 'lab', select: 'name labCode' },
+      { path: 'sourceLab', select: 'name labCode' },
+      { path: 'destinationLab', select: 'name labCode' },
       { path: 'requestedBy', select: 'name email' },
       { path: 'approvedBy', select: 'name email' },
     ]);
@@ -228,7 +229,8 @@ export class LoanService {
 
     return loan.populate([
       { path: 'inventoryItem', select: 'name serialNumber' },
-      { path: 'lab', select: 'name labCode' },
+      { path: 'sourceLab', select: 'name labCode' },
+      { path: 'destinationLab', select: 'name labCode' },
       { path: 'requestedBy', select: 'name email' },
     ]);
   }
@@ -326,7 +328,12 @@ export class LoanService {
       .populate([
         { path: 'inventoryItem', select: 'name serialNumber' },
         {
-          path: 'lab',
+          path: 'sourceLab',
+          select: 'name labCode department',
+          populate: { path: 'department', select: 'name code' },
+        },
+        {
+          path: 'destinationLab',
           select: 'name labCode department',
           populate: { path: 'department', select: 'name code' },
         },
