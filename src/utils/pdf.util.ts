@@ -39,9 +39,6 @@ export class VacationPDFService {
       .fontSize(22)
       .font('Helvetica-Bold')
       .fillColor('#1e40af')
-      .text('কুষ্টিয়া পলিটেকনিক ইনস্টিটিউট', { align: 'center' })
-      .fontSize(18)
-      .fillColor('#1e40af')
       .text('Kushtia Polytechnic Institute', { align: 'center' })
       .fontSize(11)
       .fillColor('#6b7280')
@@ -297,7 +294,7 @@ export class VacationPDFService {
       });
 
     // Footer with institute address and note
-    const footerY = 720;
+    const footerY = 700;
     doc
       .moveTo(50, footerY)
       .lineTo(545, footerY)
@@ -319,12 +316,12 @@ export class VacationPDFService {
           timeZone: 'Asia/Dhaka',
         })}`,
         50,
-        footerY + 25,
+        footerY + 22,
         { align: 'center', width: 495 }
       )
       .fontSize(9)
       .fillColor('#6b7280')
-      .text('Kushtia Polytechnic Institute', 50, footerY + 42, {
+      .text('Kushtia Polytechnic Institute', 50, footerY + 36, {
         align: 'center',
         width: 495,
       })
@@ -333,16 +330,16 @@ export class VacationPDFService {
       .text(
         'Address: Kushtia-7000, Bangladesh | Phone: +880-123-456789 | Web: www.kpi.edu.bd',
         50,
-        footerY + 55,
+        footerY + 48,
         { align: 'center', width: 495 }
       )
-      .text('---', 50, footerY + 68, { align: 'center', width: 495 })
+      .text('---', 50, footerY + 58, { align: 'center', width: 495 })
       .fontSize(6)
       .fillColor('#d1d5db')
       .text(
         'For official use only. This document contains confidential information.',
         50,
-        footerY + 78,
+        footerY + 66,
         { align: 'center', width: 495 }
       );
 
